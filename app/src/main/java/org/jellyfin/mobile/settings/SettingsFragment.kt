@@ -9,6 +9,7 @@ import android.view.ViewGroup
 import android.view.WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.lifecycleScope
 import de.Maxr1998.modernpreferences.Preference
 import de.Maxr1998.modernpreferences.PreferencesAdapter
 import de.Maxr1998.modernpreferences.helpers.categoryHeader
@@ -40,6 +41,8 @@ class SettingsFragment : Fragment(), BackPressInterceptor {
 
     private val appPreferences: AppPreferences by inject()
     private val storageManager: StorageManager by inject()
+    private val apiClientController: org.jellyfin.mobile.app.ApiClientController by inject()
+    private val activityEventHandler: org.jellyfin.mobile.events.ActivityEventHandler by inject()
 
     private val storageLocationPicker = registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
         if (uri != null) {
@@ -110,8 +113,18 @@ class SettingsFragment : Fragment(), BackPressInterceptor {
             titleRes = R.string.omnia_settings_sign_out
             summaryRes = R.string.omnia_settings_sign_out_summary
             onClick {
-                val context = requireContext().applicationContext
-                kotlinx.coroutines.MainScope().launch { com.omniastream.OmniaServices.signOut(context) }
+                // Signs out of Omnia and of the member's server, wipes the web interface's saved sign-in, and returns
+                // to Omnia's sign-in screen. Runs on the activity's scope: this screen closes straight away.
+                val activity = requireMainActivity()
+                val context = activity.applicationContext
+                activity.lifecycleScope.launch {
+                    com.omniastream.OmniaServices.signOut(context)
+                    apiClientController.signOutCurrentServerUser()
+                    android.webkit.WebStorage.getInstance().deleteAllData()
+                    android.webkit.CookieManager.getInstance().removeAllCookies(null)
+                    activityEventHandler.emit(org.jellyfin.mobile.events.ActivityEvent.SelectServer)
+                }
+                parentFragmentManager.popBackStack()
                 false
             }
         }

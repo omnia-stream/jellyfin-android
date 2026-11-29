@@ -85,7 +85,8 @@ class OmniaSignIn(
                 return
             }
             _state.value = State.ConnectingServer
-            _state.value = State.Done(quickConnect(address))
+            // The Jellyfin SDK reads response bodies on the calling thread: keep it off the main thread.
+            _state.value = State.Done(kotlinx.coroutines.withContext(Dispatchers.IO) { quickConnect(address) })
         } catch (e: OmniaApi.HttpException) {
             Timber.w("Omnia sign-in failed: HTTP %d %s", e.status, e.code)
             _state.value = State.Failed(if (e.code == "paused") Reason.PAUSED else Reason.UNKNOWN)
@@ -125,6 +126,7 @@ class OmniaSignIn(
         val started = try {
             api.quickConnectApi.initiateQuickConnect().content
         } catch (e: Exception) {
+            if (e is kotlinx.coroutines.CancellationException) throw e
             Timber.w(e, "Quick Connect initiate failed")
             throw QuickConnectException(Reason.SERVER_UNREACHABLE)
         }
@@ -139,7 +141,13 @@ class OmniaSignIn(
                 continue
             }
             if (s.authenticated) {
-                val auth = api.userApi.authenticateWithQuickConnect(QuickConnectDto(started.secret)).content
+                val auth = try {
+                    api.userApi.authenticateWithQuickConnect(QuickConnectDto(started.secret)).content
+                } catch (e: Exception) {
+                    if (e is kotlinx.coroutines.CancellationException) throw e
+                    Timber.w(e, "Quick Connect sign-in failed")
+                    throw QuickConnectException(Reason.SERVER_UNREACHABLE)
+                }
                 val token = auth.accessToken ?: throw QuickConnectException(Reason.UNKNOWN)
                 val user = auth.user ?: throw QuickConnectException(Reason.UNKNOWN)
                 return Result(address, auth.serverId ?: user.serverId.orEmpty(), user.id, token)

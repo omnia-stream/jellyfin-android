@@ -9,6 +9,7 @@ import org.jellyfin.mobile.data.entity.ServerUser
 import org.jellyfin.mobile.data.entity.UserEntity
 import org.jellyfin.sdk.Jellyfin
 import org.jellyfin.sdk.api.client.ApiClient
+import org.jellyfin.sdk.api.client.extensions.sessionApi
 import org.jellyfin.sdk.model.DeviceInfo
 import java.util.UUID
 
@@ -69,6 +70,34 @@ class ApiClientController(
         }
 
         return serverUser
+    }
+
+    /**
+     * Omnia (D-046): ends the current user's session on its server, forgets the token and the selected server, so the
+     * app opens on Omnia's sign-in screen next time. Errors reaching the server are ignored (offline sign-out still works).
+     */
+    suspend fun signOutCurrentServerUser() {
+        val serverUser = withContext(Dispatchers.IO) {
+            val serverId = appPreferences.currentServerId
+            val userId = appPreferences.currentUserId
+            val su = if (serverId != null && userId != null) userDao.getServerUser(serverId, userId) else null
+            su?.user?.accessToken?.let { token ->
+                try {
+                    jellyfin.createApi(baseUrl = su.server.hostname, accessToken = token).sessionApi.reportSessionEnded()
+                } catch (e: Exception) {
+                    if (e is kotlinx.coroutines.CancellationException) throw e
+                    timber.log.Timber.w(e, "Server sign-out failed")
+                }
+            }
+            su?.let { userDao.logout(it.user.id) }
+            appPreferences.currentServerId = null
+            appPreferences.currentUserId = null
+            su
+        }
+        if (serverUser != null) {
+            resetApiClientUser()
+            configureApiClientServer(null)
+        }
     }
 
     suspend fun loadPreviouslyUsedServers(): List<ServerEntity> = withContext(Dispatchers.IO) {
