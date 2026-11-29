@@ -1,7 +1,7 @@
 /*
- * Omnia additions to jellyfin-android.
+ * Omnia additions (shared by jellyfin-android and jellyfin-androidtv; keep the copies identical).
  * Copyright (C) 2026 Omnia Stream, LLC
- * GPL-2.0-or-later. See LICENSE.md.
+ * GPL-2.0-or-later. See the LICENSE file at the root of this repository.
  */
 package com.omniastream.auth
 
@@ -33,6 +33,12 @@ class OmniaSignIn(
     private val tokens: TokenStore,
     private val omnia: OmniaApi,
     private val deviceName: String,
+    /**
+     * The last step, once Omnia has approved the Quick Connect code: turn its secret into a signed-in user. The phone
+     * app does it here (default); the TV app passes its own, so its upstream login code stores the user as usual.
+     * Runs on a background thread; throw to report the server as unreachable.
+     */
+    private val finish: (suspend (serverAddress: String, quickConnectSecret: String) -> Result)? = null,
 ) {
     sealed class State {
         object Idle : State()
@@ -141,6 +147,15 @@ class OmniaSignIn(
                 continue
             }
             if (s.authenticated) {
+                finish?.let { custom ->
+                    return try {
+                        custom(address, started.secret)
+                    } catch (e: Exception) {
+                        if (e is kotlinx.coroutines.CancellationException || e is QuickConnectException) throw e
+                        Timber.w(e, "Quick Connect sign-in failed")
+                        throw QuickConnectException(Reason.SERVER_UNREACHABLE)
+                    }
+                }
                 val auth = try {
                     api.userApi.authenticateWithQuickConnect(QuickConnectDto(started.secret)).content
                 } catch (e: Exception) {

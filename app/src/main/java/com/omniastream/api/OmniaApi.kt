@@ -1,7 +1,7 @@
 /*
- * Omnia additions to jellyfin-android.
+ * Omnia additions (shared by jellyfin-android and jellyfin-androidtv; keep the copies identical).
  * Copyright (C) 2026 Omnia Stream, LLC
- * GPL-2.0-or-later. See LICENSE.md.
+ * GPL-2.0-or-later. See the LICENSE file at the root of this repository.
  */
 package com.omniastream.api
 
