@@ -1,0 +1,41 @@
+{
+  "note": "Omnia Vault test vectors (random test data). Format: docs in jellyfin-android OMNIA.md.",
+  "memberId": "m-testvector01",
+  "passphrase": "correct horse battery staple ✓",
+  "salt": "iKjd97OES37XCnqN94BW8g==",
+  "iterations": 100000,
+  "fileId": "v-abcdefghijklmnop",
+  "chunkKeys": [
+    "members/m-testvector01/vault/v-abcdefghijklmnop/0",
+    "members/m-testvector01/vault/v-abcdefghijklmnop/1"
+  ],
+  "plaintextChunks": [
+    "Zmlyc3QgY2h1bmsgKG5vdCBsYXN0KSDigJQg",
+    "c2Vjb25kIGFuZCBsYXN0IGNodW5rLg=="
+  ],
+  "fileInfo": {
+    "name": "Notes – 2026.txt",
+    "type": "text/plain",
+    "size": 49
+  },
+  "format3": {
+    "wrappedPassphrase": "AwctvjXhfY7egVhbwM+FMRn2vka/Px8MqLjqT1y514ECG5CDYBbbNUAfVFNysAMd5d+4pGaNypyzjGX4sA==",
+    "wrappedRecovery": "A38VkN+7BpHxkT0+t/eNnGtqvKGV0rDT0tkvyHgExQw9Yszb2TVseJPNSV7/AR4x9p/j8lymrbxYfn+wLA==",
+    "recoveryCode": "DWEY-NJAQ-3Y5K-GXN3-FRNC-WE0R-FZRE-Y0S6-8773-2HW8-H9J1-67RN-XY2G",
+    "recoveryCodeTyped": "dwey njaq 3y5k gxn3 frnc weor fzre yos6 8773 2hw8 h9jl 67rn xy2g",
+    "vaultKey": "blKFoZa7GhGVDIUngeZWF83jtG1L0/WpFFCiQ6flkEM=",
+    "info": "Atn9w7FLIVAyXQmZq7einI1GMnfq7dIyvSIc37v5LbMtEUQvbG9QCiQTtiYxajEAyq0AGUnApbWufXLuhu8B+APke3ZkBrY3TL/8bvR54rjGkre+ysPwKQ==",
+    "chunks": [
+      "AuR22Tr+C1Bxy09/aDJvkoj0R4TXN3FYYcKHOVj8D2G2A5HL4G+yOeDUku+IGu3FvecRqJUqUsM=",
+      "At9USCtpLmg0Q7ZBXQ+By+hDdF8u2ggcdixF38rz9oLDJgTflHSkT/LG5UNXaPglO2bg"
+    ]
+  },
+  "format2": {
+    "keyCheck": "Ak6SAYr+pKTAW2DIqbd8mPQTDb6jXf36R/g97ZFeW1k8RRPvV03bOwR4SQ==",
+    "info": "AvHJPjWEuaMINbG2E6BP3jGoJ+zLTTk/qtZQL8FEsJqvFtPw6+yJRVzcNOJ5q6C24awAmWxMYgr6HFRwkW9VQMJdHbxwQoQktz0gW/vhbVTFhjOXfo44Xg==",
+    "chunks": [
+      "AgUbbjBAuNevS4HZmxL1JjxJ/bYsJGrXjLlgmm3znMcOcZd4VuXyQKPFUDnZJrAg0sxJNYds9Ow=",
+      "AmACGAcDuAoURUdBgYxXqJo0mU82z6mXY1KCSGL6dlh0XM4Eh0zttSxGkTrMRGnhdVAW"
+    ]
+  }
+}

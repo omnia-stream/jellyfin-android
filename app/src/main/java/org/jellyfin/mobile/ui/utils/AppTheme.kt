@@ -6,24 +6,26 @@ import androidx.compose.material.Shapes
 import androidx.compose.material.darkColors
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import com.omniastream.ui.OmniaColors
 
 @Composable
 fun AppTheme(content: @Composable () -> Unit) {
     val colors = remember {
         @Suppress("MagicNumber")
+        // Omnia: the omniastream.com palette (com.omniastream.ui.OmniaColors).
         darkColors(
-            primary = Color(0xFF00A4DC),
-            primaryVariant = Color(0xFF202020),
-            background = Color(0xFF101010),
-            surface = Color(0xFF363636),
-            error = Color(0xFFCF6679),
-            onPrimary = Color.White,
-            onSecondary = Color.White,
-            onBackground = Color.White,
-            onSurface = Color.White,
-            onError = Color.White,
+            primary = OmniaColors.Gold,
+            primaryVariant = OmniaColors.MaroonDeep,
+            secondary = OmniaColors.Gold,
+            background = OmniaColors.Maroon,
+            surface = OmniaColors.MaroonMid,
+            error = OmniaColors.Error,
+            onPrimary = OmniaColors.MaroonDeep,
+            onSecondary = OmniaColors.MaroonDeep,
+            onBackground = OmniaColors.Cream,
+            onSurface = OmniaColors.Cream,
+            onError = OmniaColors.Ink,
         )
     }
     MaterialTheme(

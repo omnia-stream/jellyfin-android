@@ -31,6 +31,8 @@ android {
     compileSdk = libs.versions.android.compileSdk.get().toInt()
 
     defaultConfig {
+        // Omnia (D-046, provisional): own package name; the Kotlin namespace stays upstream's for easy merging.
+        applicationId = "com.omniastream.app"
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
         versionName = project.getVersionName()
@@ -67,11 +69,15 @@ android {
 
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             signingConfig = signingConfigs.findByName("release")
+            buildConfigField("String", "OMNIA_URL", "\"https://omniastream.com\"")
         }
 
         getByName("debug") {
             applicationIdSuffix = ".debug"
             isDebuggable = true
+            // Stage A by default (the emulator reaches the PC's localhost as 10.0.2.2); override with -Pomnia.url=...
+            val omniaUrl = findProperty("omnia.url")?.toString() ?: "http://10.0.2.2:5173"
+            buildConfigField("String", "OMNIA_URL", "\"$omniaUrl\"")
         }
     }
 

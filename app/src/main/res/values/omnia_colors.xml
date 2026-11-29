@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Omnia palette (omniastream.com). -->
+    <color name="omnia_maroon_deep">#4E0608</color>
+    <color name="omnia_maroon">#720F12</color>
+    <color name="omnia_cream">#F6F0E2</color>
+    <color name="omnia_gold">#C79A3D</color>
+    <!-- Edge colour of the brand mark, so the inset mark blends into the icon background. -->
+    <color name="omnia_icon_background">#6E0E10</color>
+</resources>

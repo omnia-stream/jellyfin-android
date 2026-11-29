@@ -1,9 +1,9 @@
 <resources>
     <!-- Application theme -->
     <style name="AppTheme.V21" parent="Theme.AppCompat.NoActionBar">
-        <item name="colorPrimary">@color/jellyfin_primary</item>
-        <item name="colorPrimaryDark">@color/jellyfin_primary_dark</item>
-        <item name="colorAccent">@color/jellyfin_accent</item>
+        <item name="colorPrimary">@color/omnia_maroon_deep</item>
+        <item name="colorPrimaryDark">@color/omnia_maroon_deep</item>
+        <item name="colorAccent">@color/omnia_gold</item>
         <item name="android:windowBackground">@color/theme_background</item>
         <item name="android:navigationBarColor">@color/theme_background</item>
     </style>
@@ -12,7 +12,7 @@
 
     <style name="AppTheme.Starting" parent="Theme.SplashScreen">
         <item name="windowSplashScreenBackground">@color/theme_background</item>
-        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/omnia_icon_foreground</item>
         <item name="postSplashScreenTheme">@style/AppTheme</item>
     </style>
 

@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Omnia additions. DRAFT wording: not approved by Omnia yet (monorepo docs/copy/android-app-draft.md).
+  Rule: nothing here may mention prices, payments, credit or top-ups, or point to them (Google Play Payments policy).
+-->
+<resources>
+    <string name="omnia_tagline" translatable="false">Your own private cloud for movies, shows, music, photos and files.</string>
+    <string name="omnia_sign_in" translatable="false">Sign in with Omnia</string>
+    <string name="omnia_code_heading" translatable="false">Your sign-in code</string>
+    <string name="omnia_code_help" translatable="false">Open the Omnia website, sign in, and approve this code. On a TV, go to %1$s on your phone or computer and enter the code.</string>
+    <string name="omnia_open_website" translatable="false">Open the Omnia website</string>
+    <string name="omnia_waiting" translatable="false">Waiting for you to approve the code…</string>
+    <string name="omnia_starting" translatable="false">Connecting to Omnia…</string>
+    <string name="omnia_connecting_server" translatable="false">Signing in to your server…</string>
+    <string name="omnia_no_server" translatable="false">Your Omnia server isn\'t set up yet.</string>
+    <string name="omnia_error_code_expired" translatable="false">The code expired. Get a new one and try again.</string>
+    <string name="omnia_error_offline" translatable="false">Can\'t reach Omnia. Check your internet connection and try again.</string>
+    <string name="omnia_error_paused" translatable="false">Your Omnia server is paused, so the app can\'t sign in to it right now.</string>
+    <string name="omnia_error_server" translatable="false">Can\'t reach your server. It may be starting up: try again in a minute.</string>
+    <string name="omnia_error_timed_out" translatable="false">Your server didn\'t answer in time. Try again.</string>
+    <string name="omnia_error_unknown" translatable="false">Something went wrong. Try again.</string>
+    <string name="omnia_try_again" translatable="false">Try again</string>
+    <string name="omnia_cancel" translatable="false">Cancel</string>
+    <string name="omnia_connect_by_address" translatable="false">Connect to a server by address instead</string>
+    <string name="omnia_back_to_omnia" translatable="false">Back to Omnia sign-in</string>
+    <string name="omnia_based_on" translatable="false">Based on Jellyfin, free software under the GNU GPL. Source code: %1$s</string>
+</resources>

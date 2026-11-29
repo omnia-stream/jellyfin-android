@@ -14,7 +14,19 @@ import androidx.compose.material.Text
 import androidx.compose.material.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import com.omniastream.OmniaServices
+import com.omniastream.auth.WebLogin
+import com.omniastream.ui.OmniaSignInScreen
+import kotlinx.coroutines.launch
+import org.jellyfin.sdk.Jellyfin
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -30,7 +42,24 @@ fun ConnectScreen(
     mainViewModel: MainViewModel,
     showExternalConnectionError: Boolean,
     activityEventHandler: ActivityEventHandler = koinInject(),
+    jellyfin: Jellyfin = koinInject(),
 ) {
+    // Omnia (D-046): members sign in with Omnia; typing a server address stays available for technical members.
+    var byAddress by rememberSaveable { mutableStateOf(false) }
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    if (!byAddress) {
+        OmniaSignInScreen(
+            signIn = remember { OmniaServices.signIn(context, jellyfin) },
+            linkHost = OmniaServices.linkHost,
+            onDone = { result ->
+                WebLogin.set(result)
+                scope.launch { mainViewModel.switchServer(result.serverAddress) }
+            },
+            onConnectByAddress = { byAddress = true },
+        )
+        return
+    }
     Surface(color = MaterialTheme.colors.background) {
         Column(
             modifier = Modifier
@@ -48,6 +77,10 @@ fun ConnectScreen(
             StyledTextButton(
                 onClick = { activityEventHandler.emit(ActivityEvent.OpenDownloads) },
                 text = stringResource(R.string.view_downloads),
+            )
+            StyledTextButton(
+                onClick = { byAddress = false },
+                text = stringResource(R.string.omnia_back_to_omnia),
             )
         }
     }
