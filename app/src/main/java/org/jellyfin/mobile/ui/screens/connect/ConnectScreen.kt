@@ -54,9 +54,11 @@ fun ConnectScreen(
             linkHost = OmniaServices.linkHost,
             onDone = { result ->
                 WebLogin.set(result)
+                OmniaServices.publishVaultShortcut(context)
                 scope.launch { mainViewModel.switchServer(result.serverAddress) }
             },
             onConnectByAddress = { byAddress = true },
+            onOpenVault = { context.startActivity(android.content.Intent(context, com.omniastream.vault.VaultActivity::class.java)) },
         )
         return
     }

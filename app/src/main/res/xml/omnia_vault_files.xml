@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Omnia Vault: opened files live only in the app's private cache (deleted when the Vault locks). -->
+<paths>
+    <cache-path name="vault" path="vault-opened/" />
+</paths>

@@ -63,6 +63,23 @@
             </intent-filter>
         </activity>
 
+        <!-- Omnia Vault (D-046): opened only on this device; not exported -->
+        <activity
+            android:name="com.omniastream.vault.VaultActivity"
+            android:exported="false"
+            android:label="@string/omnia_vault_title"
+            android:theme="@style/AppTheme"
+            android:windowSoftInputMode="adjustResize" />
+
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.vault-files"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/omnia_vault_files" />
+        </provider>
 
         <service
             android:name=".webapp.RemotePlayerService"

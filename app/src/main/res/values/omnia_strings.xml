@@ -24,4 +24,32 @@
     <string name="omnia_connect_by_address" translatable="false">Connect to a server by address instead</string>
     <string name="omnia_back_to_omnia" translatable="false">Back to Omnia sign-in</string>
     <string name="omnia_based_on" translatable="false">Based on Jellyfin, free software under the GNU GPL. Source code: %1$s</string>
+    <string name="omnia_open_vault" translatable="false">Open my Vault</string>
+    <!-- Vault -->
+    <string name="omnia_vault_title" translatable="false">Vault</string>
+    <string name="omnia_vault_lock" translatable="false">Lock</string>
+    <string name="omnia_vault_close" translatable="false">Close</string>
+    <string name="omnia_vault_none" translatable="false">You haven\'t set up a Vault yet. You can set one up on the Omnia website.</string>
+    <string name="omnia_vault_passphrase_help" translatable="false">Enter your Vault passphrase. It never leaves this phone.</string>
+    <string name="omnia_vault_recovery_help" translatable="false">Enter your recovery code. It never leaves this phone.</string>
+    <string name="omnia_vault_passphrase_label" translatable="false">Vault passphrase</string>
+    <string name="omnia_vault_recovery_label" translatable="false">Recovery code</string>
+    <string name="omnia_vault_unlock" translatable="false">Unlock</string>
+    <string name="omnia_vault_unlocking" translatable="false">Unlocking… this takes a few seconds.</string>
+    <string name="omnia_vault_use_recovery" translatable="false">Use my recovery code instead</string>
+    <string name="omnia_vault_use_passphrase" translatable="false">Use my passphrase instead</string>
+    <string name="omnia_vault_wrong" translatable="false">That didn\'t unlock your Vault. Check it and try again.</string>
+    <string name="omnia_vault_private_note" translatable="false">Your Vault is unreadable to Omnia. Files are opened only on this phone.</string>
+    <string name="omnia_vault_empty" translatable="false">Your Vault is empty.</string>
+    <string name="omnia_vault_unreadable" translatable="false">(file details can\'t be opened)</string>
+    <string name="omnia_vault_save" translatable="false">Save a copy</string>
+    <string name="omnia_vault_saved" translatable="false">Saved.</string>
+    <string name="omnia_vault_save_failed" translatable="false">Couldn\'t save the file.</string>
+    <string name="omnia_vault_no_app" translatable="false">No app on this phone can open this kind of file. Use Save a copy instead.</string>
+    <string name="omnia_vault_damaged" translatable="false">This file couldn\'t be opened. It may be damaged or incomplete.</string>
+    <string name="omnia_vault_sign_in_first" translatable="false">Sign in with Omnia first.</string>
+    <string name="omnia_settings_category" translatable="false">Omnia</string>
+    <string name="omnia_settings_vault_summary" translatable="false">Open your private files</string>
+    <string name="omnia_settings_sign_out" translatable="false">Sign out of Omnia</string>
+    <string name="omnia_settings_sign_out_summary" translatable="false">Signs this app out of your Omnia account</string>
 </resources>

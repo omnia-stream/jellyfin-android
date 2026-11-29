@@ -37,6 +37,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -70,6 +72,7 @@ fun OmniaSignInScreen(
     linkHost: String,
     onDone: (OmniaSignIn.Result) -> Unit,
     onConnectByAddress: () -> Unit,
+    onOpenVault: () -> Unit,
 ) {
     val state by signIn.state.collectAsState()
 
@@ -93,7 +96,9 @@ fun OmniaSignInScreen(
             Image(
                 painter = painterResource(R.drawable.omnia_mark),
                 contentDescription = "Omnia",
-                modifier = Modifier.size(120.dp).clip(RoundedCornerShape(16.dp)),
+                contentScale = ContentScale.Crop,
+                // Slightly enlarged inside the rounded clip: hides a thin light line on the source image's edges.
+                modifier = Modifier.size(120.dp).clip(RoundedCornerShape(16.dp)).graphicsLayer { scaleX = 1.12f; scaleY = 1.12f },
             )
             Spacer(Modifier.height(24.dp))
             Column(Modifier.widthIn(max = 480.dp).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -102,8 +107,9 @@ fun OmniaSignInScreen(
                     State.Starting -> Busy(stringResource(R.string.omnia_starting))
                     is State.ShowCode -> ShowCode(s, linkHost, onCancel = signIn::reset)
                     State.ConnectingServer, is State.Done -> Busy(stringResource(R.string.omnia_connecting_server))
-                    State.NoServer -> Problem(stringResource(R.string.omnia_no_server), signIn::start)
-                    is State.Failed -> Problem(stringResource(reasonText(s.reason)), signIn::start)
+                    // Signed in to Omnia but no usable server: the Vault still works (D-011: downloads stay allowed while paused).
+                    State.NoServer -> Problem(stringResource(R.string.omnia_no_server), signIn::start, onOpenVault)
+                    is State.Failed -> Problem(stringResource(reasonText(s.reason)), signIn::start, onOpenVault.takeIf { s.reason == Reason.PAUSED })
                 }
             }
         }
@@ -163,7 +169,7 @@ private fun Busy(text: String) {
 }
 
 @Composable
-private fun Problem(text: String, onRetry: () -> Unit) {
+private fun Problem(text: String, onRetry: () -> Unit, onOpenVault: (() -> Unit)? = null) {
     Text(text, style = body, textAlign = TextAlign.Center, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive })
     Spacer(Modifier.height(24.dp))
     OutlinedButton(
@@ -172,6 +178,10 @@ private fun Problem(text: String, onRetry: () -> Unit) {
         border = androidx.compose.foundation.BorderStroke(1.dp, OmniaColors.Gold),
     ) {
         Text(stringResource(R.string.omnia_try_again).uppercase(), style = label)
+    }
+    if (onOpenVault != null) {
+        Spacer(Modifier.height(16.dp))
+        PrimaryButton(stringResource(R.string.omnia_open_vault), onOpenVault)
     }
 }
 

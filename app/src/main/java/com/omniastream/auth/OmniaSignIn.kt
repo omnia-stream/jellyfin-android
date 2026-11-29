@@ -71,12 +71,12 @@ class OmniaSignIn(
     private suspend fun run() {
         _state.value = State.Starting
         try {
-            if (tokens.token() == null && !pair()) return
+            if (kotlinx.coroutines.withContext(Dispatchers.IO) { tokens.token() } == null && !pair()) return
             val me = try {
                 omnia.me()
             } catch (e: OmniaApi.HttpException) {
                 if (e.status != 401) throw e
-                tokens.clear() // revoked on the website or lapsed: sign in again
+                kotlinx.coroutines.withContext(Dispatchers.IO) { tokens.clear() } // revoked on the website or lapsed: sign in again
                 if (!pair()) return
                 omnia.me()
             }
@@ -106,7 +106,7 @@ class OmniaSignIn(
             delay(p.intervalS * 1000L)
             when (val r = omnia.poll(p.pollSecret)) {
                 is OmniaApi.PollResult.Approved -> {
-                    tokens.save(r.deviceToken, r.memberId)
+                    kotlinx.coroutines.withContext(Dispatchers.IO) { tokens.save(r.deviceToken, r.memberId) }
                     return true
                 }
                 OmniaApi.PollResult.Expired -> break

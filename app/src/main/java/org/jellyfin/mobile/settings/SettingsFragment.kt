@@ -22,6 +22,7 @@ import de.Maxr1998.modernpreferences.helpers.screen
 import de.Maxr1998.modernpreferences.helpers.singleChoice
 import de.Maxr1998.modernpreferences.preferences.CheckBoxPreference
 import de.Maxr1998.modernpreferences.preferences.choice.SelectionItem
+import kotlinx.coroutines.launch
 import org.jellyfin.mobile.R
 import org.jellyfin.mobile.app.AppPreferences
 import org.jellyfin.mobile.app.StorageManager
@@ -93,6 +94,27 @@ class SettingsFragment : Fragment(), BackPressInterceptor {
     @Suppress("LongMethod")
     private fun buildSettingsScreen() = screen(requireContext()) {
         collapseIcon = true
+        // Omnia (D-046): the Vault and signing out of Omnia.
+        categoryHeader("omnia") {
+            titleRes = R.string.omnia_settings_category
+        }
+        pref("omnia_vault") {
+            titleRes = R.string.omnia_vault_title
+            summaryRes = R.string.omnia_settings_vault_summary
+            onClick {
+                startActivity(Intent(requireContext(), com.omniastream.vault.VaultActivity::class.java))
+                false
+            }
+        }
+        pref("omnia_sign_out") {
+            titleRes = R.string.omnia_settings_sign_out
+            summaryRes = R.string.omnia_settings_sign_out_summary
+            onClick {
+                val context = requireContext().applicationContext
+                kotlinx.coroutines.MainScope().launch { com.omniastream.OmniaServices.signOut(context) }
+                false
+            }
+        }
         categoryHeader(PREF_CATEGORY_MUSIC_PLAYER) {
             titleRes = R.string.pref_category_music_player
         }
