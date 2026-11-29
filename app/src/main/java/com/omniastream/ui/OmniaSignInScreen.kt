@@ -58,12 +58,12 @@ import com.omniastream.auth.OmniaSignIn.Reason
 import com.omniastream.auth.OmniaSignIn.State
 import org.jellyfin.mobile.R
 
-private val heading = TextStyle(fontFamily = FontFamily.Serif, fontStyle = FontStyle.Italic, fontWeight = FontWeight.SemiBold, fontSize = 26.sp, color = OmniaColors.Cream)
-private val body = TextStyle(fontFamily = FontFamily.Serif, fontSize = 17.sp, lineHeight = 24.sp, color = OmniaColors.Cream)
-private val label = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 14.sp, letterSpacing = 1.5.sp, fontWeight = FontWeight.SemiBold)
+private val heading = TextStyle(fontFamily = OmniaFonts.Serif, fontStyle = FontStyle.Italic, fontWeight = FontWeight.SemiBold, fontSize = 26.sp, color = OmniaColors.Cream)
+private val body = TextStyle(fontFamily = OmniaFonts.Serif, fontSize = 17.sp, lineHeight = 24.sp, color = OmniaColors.Cream)
+private val label = TextStyle(fontFamily = OmniaFonts.Mono, fontSize = 14.sp, letterSpacing = 1.5.sp, fontWeight = FontWeight.SemiBold)
 
 /**
- * Omnia's sign-in screen (D-046). Shows a code to approve on omniastream.com, then signs the server in.
+ * Omnia's sign-in screen (D-048). Shows a code to approve on omniastream.com, then signs the server in.
  * Offers the upstream "connect by address" screen for technical members.
  */
 @Composable
@@ -134,7 +134,7 @@ private fun ShowCode(s: State.ShowCode, linkHost: String, onCancel: () -> Unit) 
     Spacer(Modifier.height(16.dp))
     Text(
         s.userCode,
-        style = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 40.sp, letterSpacing = 6.sp, fontWeight = FontWeight.SemiBold, color = OmniaColors.Ink),
+        style = TextStyle(fontFamily = OmniaFonts.Mono, fontSize = 40.sp, letterSpacing = 6.sp, fontWeight = FontWeight.SemiBold, color = OmniaColors.Ink),
         modifier = Modifier
             .clip(RoundedCornerShape(12.dp))
             .background(OmniaColors.Cream)

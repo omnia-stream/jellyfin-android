@@ -63,7 +63,7 @@
             </intent-filter>
         </activity>
 
-        <!-- Omnia Vault (D-046): opened only on this device; not exported -->
+        <!-- Omnia Vault (D-048): opened only on this device; not exported -->
         <activity
             android:name="com.omniastream.vault.VaultActivity"
             android:exported="false"

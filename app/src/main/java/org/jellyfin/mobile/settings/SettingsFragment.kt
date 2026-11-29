@@ -76,7 +76,7 @@ class SettingsFragment : Fragment(), BackPressInterceptor {
         val localInflater = inflater.withThemedContext(requireContext(), R.style.AppTheme_Settings)
         val binding = FragmentSettingsBinding.inflate(localInflater, container, false)
         binding.root.applyWindowInsetsAsMargins()
-        binding.toolbar.setTitle(R.string.activity_name_settings)
+        binding.toolbar.setTitle(R.string.omnia_settings_title) // Omnia: not "Jellyfin Settings" (D-048)
         requireMainActivity().apply {
             setSupportActionBar(binding.toolbar)
             supportActionBar?.setDisplayHomeAsUpEnabled(true)
@@ -97,7 +97,7 @@ class SettingsFragment : Fragment(), BackPressInterceptor {
     @Suppress("LongMethod")
     private fun buildSettingsScreen() = screen(requireContext()) {
         collapseIcon = true
-        // Omnia (D-046): the Vault and signing out of Omnia.
+        // Omnia (D-048): the Vault and signing out of Omnia.
         categoryHeader("omnia") {
             titleRes = R.string.omnia_settings_category
         }
@@ -125,6 +125,14 @@ class SettingsFragment : Fragment(), BackPressInterceptor {
                     activityEventHandler.emit(org.jellyfin.mobile.events.ActivityEvent.SelectServer)
                 }
                 parentFragmentManager.popBackStack()
+                false
+            }
+        }
+        pref("omnia_about") {
+            titleRes = R.string.omnia_about_title
+            summaryRes = R.string.omnia_settings_about_summary
+            onClick {
+                com.omniastream.ui.OmniaAbout.show(requireContext())
                 false
             }
         }

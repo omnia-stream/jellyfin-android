@@ -73,7 +73,7 @@ class ApiClientController(
     }
 
     /**
-     * Omnia (D-046): ends the current user's session on its server, forgets the token and the selected server, so the
+     * Omnia (D-048): ends the current user's session on its server, forgets the token and the selected server, so the
      * app opens on Omnia's sign-in screen next time. Errors reaching the server are ignored (offline sign-out still works).
      */
     suspend fun signOutCurrentServerUser() {

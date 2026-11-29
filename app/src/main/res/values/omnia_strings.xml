@@ -48,8 +48,12 @@
     <string name="omnia_vault_no_app" translatable="false">No app on this phone can open this kind of file. Use Save a copy instead.</string>
     <string name="omnia_vault_damaged" translatable="false">This file couldn\'t be opened. It may be damaged or incomplete.</string>
     <string name="omnia_vault_sign_in_first" translatable="false">Sign in with Omnia first.</string>
+    <string name="omnia_settings_title" translatable="false">Settings</string>
     <string name="omnia_settings_category" translatable="false">Omnia</string>
     <string name="omnia_settings_vault_summary" translatable="false">Open your private files</string>
     <string name="omnia_settings_sign_out" translatable="false">Sign out of Omnia</string>
     <string name="omnia_settings_sign_out_summary" translatable="false">Signs this app out of your Omnia account</string>
+    <string name="omnia_settings_about_summary" translatable="false">Version, source code and licences</string>
+    <string name="omnia_about_title" translatable="false">About Omnia</string>
+    <string name="omnia_about_body" translatable="false"><![CDATA[Omnia for Android, version %1$s<br><br>Made by Omnia Stream, LLC. Based on the Jellyfin Android app, which is free software under the GNU General Public License, version 2. This app is not made or endorsed by the Jellyfin project.<br><br>Source code for this app: <a href="%2$s">%2$s</a><br>Licence: <a href="%3$s">GNU GPL, version 2</a><br><br>Fonts: Source Serif 4 and IBM Plex Mono, under the SIL Open Font License 1.1.]]></string>
 </resources>

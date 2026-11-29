@@ -25,7 +25,7 @@ import java.io.File
 import java.io.IOException
 
 /**
- * Omnia Vault on the phone (D-003, D-046): unlock with the passphrase or recovery code, list, open and save files.
+ * Omnia Vault on the phone (D-003, D-048): unlock with the passphrase or recovery code, list, open and save files.
  * Read-only for now (uploading from the app comes later). The screen is kept out of screenshots and the recent-apps
  * preview, and the Vault locks itself 5 minutes after the app leaves the screen.
  */

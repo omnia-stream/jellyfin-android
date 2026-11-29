@@ -1,10 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The Omnia mark inside the adaptive-icon safe zone. The stroke hides a thin light line on the source image's edges. -->
-<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:drawable="@drawable/omnia_mark" android:inset="24dp" />
-    <item android:inset="23dp">
-        <shape android:shape="rectangle">
-            <stroke android:width="3dp" android:color="@color/omnia_icon_background" />
-        </shape>
-    </item>
-</layer-list>
+<!--
+  Omnia mark (provisional design, D-048): a cream "O" ring with a gold centre, drawn as a vector so it stays sharp
+  and fits the adaptive-icon safe zone (66dp circle) and the splash-screen mask (72dp of 108dp). Same artwork as the
+  website favicon. Omnia Stream, LLC, GPL-2.0-or-later.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Ring: centre (54,54), radius 21, stroke 7 (outer edge 24.5 from centre). -->
+    <path
+        android:pathData="M54,33a21,21 0,1 1,0 42a21,21 0,1 1,0 -42z"
+        android:strokeWidth="7"
+        android:strokeColor="#F6F0E2"
+        android:fillColor="#00000000" />
+    <!-- Gold centre. -->
+    <path
+        android:pathData="M54,48a6,6 0,1 1,0 12a6,6 0,1 1,0 -12z"
+        android:fillColor="#C79A3D" />
+</vector>

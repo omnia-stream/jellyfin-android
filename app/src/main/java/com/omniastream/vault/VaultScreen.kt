@@ -5,6 +5,7 @@
  */
 package com.omniastream.vault
 
+import com.omniastream.ui.OmniaFonts
 import android.text.format.DateUtils
 import android.text.format.Formatter
 import androidx.compose.foundation.background
@@ -61,10 +62,10 @@ import com.omniastream.ui.OmniaColors
 import org.jellyfin.mobile.R
 import java.io.File
 
-private val heading = TextStyle(fontFamily = FontFamily.Serif, fontStyle = FontStyle.Italic, fontWeight = FontWeight.SemiBold, fontSize = 26.sp, color = OmniaColors.Cream)
-private val body = TextStyle(fontFamily = FontFamily.Serif, fontSize = 17.sp, lineHeight = 24.sp, color = OmniaColors.Cream)
-private val small = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 12.sp, letterSpacing = 0.5.sp, color = OmniaColors.CreamSoft)
-private val label = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 14.sp, letterSpacing = 1.5.sp, fontWeight = FontWeight.SemiBold)
+private val heading = TextStyle(fontFamily = OmniaFonts.Serif, fontStyle = FontStyle.Italic, fontWeight = FontWeight.SemiBold, fontSize = 26.sp, color = OmniaColors.Cream)
+private val body = TextStyle(fontFamily = OmniaFonts.Serif, fontSize = 17.sp, lineHeight = 24.sp, color = OmniaColors.Cream)
+private val small = TextStyle(fontFamily = OmniaFonts.Mono, fontSize = 12.sp, letterSpacing = 0.5.sp, color = OmniaColors.CreamSoft)
+private val label = TextStyle(fontFamily = OmniaFonts.Mono, fontSize = 14.sp, letterSpacing = 1.5.sp, fontWeight = FontWeight.SemiBold)
 
 @Composable
 fun VaultScreen(model: VaultModel, onOpen: (File, String) -> Unit, onSave: (File, String) -> Unit, onClose: () -> Unit) {

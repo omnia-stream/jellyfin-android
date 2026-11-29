@@ -23,7 +23,7 @@ import java.io.IOException
 import java.util.UUID
 
 /**
- * Signs a member in with no address or password to type (docs/research/android-app-plan.md §3, D-046):
+ * Signs a member in with no address or password to type (docs/research/android-app-plan.md §3, D-048):
  * 1. a device code the member approves on omniastream.com/link → an Omnia device token,
  * 2. the member's server address from Omnia,
  * 3. a Jellyfin Quick Connect code that Omnia approves on the member's own server → a Jellyfin access token.

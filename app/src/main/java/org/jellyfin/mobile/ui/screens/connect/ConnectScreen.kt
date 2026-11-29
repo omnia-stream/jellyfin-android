@@ -44,7 +44,7 @@ fun ConnectScreen(
     activityEventHandler: ActivityEventHandler = koinInject(),
     jellyfin: Jellyfin = koinInject(),
 ) {
-    // Omnia (D-046): members sign in with Omnia; typing a server address stays available for technical members.
+    // Omnia (D-048): members sign in with Omnia; typing a server address stays available for technical members.
     var byAddress by rememberSaveable { mutableStateOf(false) }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
