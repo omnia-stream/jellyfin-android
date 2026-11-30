@@ -37,7 +37,7 @@ Every file Omnia added, changed or removed compared with upstream's `master`, an
 | `app/src/main/assets/omnia-fonts/SourceSerif4-OFL.txt` | added | 2026-11-29 |
 | `app/src/main/java/com/omniastream/OmniaServices.kt` | added | 2026-11-30 |
 | `app/src/main/java/com/omniastream/api/OmniaApi.kt` | added | 2026-11-30 |
-| `app/src/main/java/com/omniastream/auth/OmniaSignIn.kt` | added | 2026-11-29 |
+| `app/src/main/java/com/omniastream/auth/OmniaSignIn.kt` | added | 2026-11-30 |
 | `app/src/main/java/com/omniastream/auth/TokenStore.kt` | added | 2026-11-29 |
 | `app/src/main/java/com/omniastream/auth/WebLogin.kt` | added | 2026-11-29 |
 | `app/src/main/java/com/omniastream/ui/OmniaAbout.kt` | added | 2026-11-29 |
@@ -85,6 +85,7 @@ Every file Omnia added, changed or removed compared with upstream's `master`, an
 | `app/src/main/res/xml/data_extraction_rules.xml` | added | 2026-11-30 |
 | `app/src/main/res/xml/omnia_vault_files.xml` | added | 2026-11-29 |
 | `app/src/test/java/com/omniastream/api/PutBytesGuardTest.kt` | added | 2026-11-30 |
+| `app/src/test/java/com/omniastream/auth/OmniaSignInResumeTest.kt` | added | 2026-11-30 |
 | `app/src/test/java/com/omniastream/vault/RetryWhileBusyTest.kt` | added | 2026-11-29 |
 | `app/src/test/java/com/omniastream/vault/VaultCryptoTest.kt` | added | 2026-11-29 |
 | `app/src/test/java/com/omniastream/vault/VaultPrivacyRulesTest.kt` | added | 2026-11-30 |
