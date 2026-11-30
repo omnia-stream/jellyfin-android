@@ -7,6 +7,8 @@ package com.omniastream.vault
 
 import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.net.Uri
+import android.provider.OpenableColumns
 import android.os.Bundle
 import android.os.SystemClock
 import android.view.WindowManager
@@ -25,8 +27,8 @@ import java.io.File
 import java.io.IOException
 
 /**
- * Omnia Vault on the phone (D-003, D-048): unlock with the passphrase or recovery code, list, open and save files.
- * Read-only for now (uploading from the app comes later). The screen is kept out of screenshots and the recent-apps
+ * Omnia Vault on the phone (D-003, D-048, D-050): unlock with the passphrase or recovery code, list, open and save
+ * files, and add files (sealed on the phone before they leave it). The screen is kept out of screenshots and the recent-apps
  * preview, and the Vault locks itself 5 minutes after the app leaves the screen.
  */
 class VaultActivity : ComponentActivity() {
@@ -50,6 +52,53 @@ class VaultActivity : ComponentActivity() {
         }
     }
 
+    // The system file picker: the member chooses files, and the app gets read access to just those (no storage permission).
+    private val addLauncher = registerForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+        if (uris.isEmpty()) return@registerForActivityResult
+        lifecycleScope.launch {
+            val sources = withContext(Dispatchers.IO) { uris.mapNotNull(::uploadSource) }
+            if (sources.size < uris.size) Toast.makeText(this@VaultActivity, R.string.omnia_vault_upload_unreadable, Toast.LENGTH_LONG).show()
+            model.upload(sources)
+        }
+    }
+
+    /** Name, type and exact size of a picked file. The size is counted by reading the file if the picker doesn't say. */
+    private fun uploadSource(uri: Uri): VaultSession.UploadSource? = try {
+        var name: String? = null
+        var size = -1L
+        contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE), null, null, null)?.use { c ->
+            if (c.moveToFirst()) {
+                val n = c.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                val sz = c.getColumnIndex(OpenableColumns.SIZE)
+                if (n >= 0 && !c.isNull(n)) name = c.getString(n)
+                if (sz >= 0 && !c.isNull(sz)) size = c.getLong(sz)
+            }
+        }
+        if (size < 0) {
+            size = contentResolver.openInputStream(uri)?.use { input ->
+                val buf = ByteArray(64 * 1024)
+                var total = 0L
+                while (true) {
+                    val n = input.read(buf)
+                    if (n < 0) break
+                    total += n
+                }
+                total
+            } ?: -1L
+        }
+        if (size < 0) null
+        else VaultSession.UploadSource(
+            name = name?.takeIf { it.isNotBlank() } ?: uri.lastPathSegment ?: "file",
+            type = contentResolver.getType(uri) ?: "application/octet-stream",
+            size = size,
+            open = { contentResolver.openInputStream(uri) },
+        )
+    } catch (e: IOException) {
+        null
+    } catch (e: SecurityException) {
+        null
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE)
@@ -69,6 +118,7 @@ class VaultActivity : ComponentActivity() {
                     pendingSave = file
                     saveLauncher.launch(name)
                 },
+                onAdd = { addLauncher.launch(arrayOf("*/*")) },
                 onClose = ::finish,
             )
         }

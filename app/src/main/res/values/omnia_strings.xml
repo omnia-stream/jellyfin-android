@@ -47,6 +47,14 @@
     <string name="omnia_vault_save_failed" translatable="false">Couldn\'t save the file.</string>
     <string name="omnia_vault_no_app" translatable="false">No app on this phone can open this kind of file. Use Save a copy instead.</string>
     <string name="omnia_vault_damaged" translatable="false">This file couldn\'t be opened. It may be damaged or incomplete.</string>
+    <string name="omnia_vault_add" translatable="false">Add files</string>
+    <string name="omnia_vault_adding" translatable="false">Adding %1$d of %2$d: %3$s</string>
+    <string name="omnia_vault_adding_note" translatable="false">Sealed on this phone before it\'s sent. Keep the Vault open until it\'s done.</string>
+    <string name="omnia_vault_upload_no_room" translatable="false">Your account can\'t store this file right now. You can check your account on the Omnia website.</string>
+    <string name="omnia_vault_upload_too_large" translatable="false">That file is too large for the Vault (20 GB at most).</string>
+    <string name="omnia_vault_upload_busy" translatable="false">Too many files at once. Wait a few minutes and try again.</string>
+    <string name="omnia_vault_upload_failed" translatable="false">The file couldn\'t be added. Nothing was saved. Try again.</string>
+    <string name="omnia_vault_upload_unreadable" translatable="false">Some files couldn\'t be read and were skipped.</string>
     <string name="omnia_vault_sign_in_first" translatable="false">Sign in with Omnia first.</string>
     <string name="omnia_settings_title" translatable="false">Settings</string>
     <string name="omnia_settings_category" translatable="false">Omnia</string>

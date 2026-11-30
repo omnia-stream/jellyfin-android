@@ -68,7 +68,13 @@ private val small = TextStyle(fontFamily = OmniaFonts.Mono, fontSize = 12.sp, le
 private val label = TextStyle(fontFamily = OmniaFonts.Mono, fontSize = 14.sp, letterSpacing = 1.5.sp, fontWeight = FontWeight.SemiBold)
 
 @Composable
-fun VaultScreen(model: VaultModel, onOpen: (File, String) -> Unit, onSave: (File, String) -> Unit, onClose: () -> Unit) {
+fun VaultScreen(
+    model: VaultModel,
+    onOpen: (File, String) -> Unit,
+    onSave: (File, String) -> Unit,
+    onAdd: () -> Unit,
+    onClose: () -> Unit,
+) {
     val state by model.state.collectAsState()
     Box(Modifier.fillMaxSize().background(OmniaColors.background)) {
         Column(Modifier.fillMaxSize().systemBarsPadding().padding(horizontal = 20.dp, vertical = 16.dp)) {
@@ -84,7 +90,7 @@ fun VaultScreen(model: VaultModel, onOpen: (File, String) -> Unit, onSave: (File
                 VaultModel.State.Loading -> Centered { CircularProgressIndicator(color = OmniaColors.Gold) }
                 VaultModel.State.NoVault -> Centered { Text(stringResource(R.string.omnia_vault_none), style = body, textAlign = TextAlign.Center) }
                 is VaultModel.State.Locked -> Locked(s, model::unlock)
-                is VaultModel.State.Files -> FileList(s, model, onOpen, onSave)
+                is VaultModel.State.Files -> FileList(s, model, onOpen, onSave, onAdd)
                 is VaultModel.State.Failed -> Centered {
                     Text(stringResource(problemText(s.problem)), style = body, textAlign = TextAlign.Center)
                     Spacer(Modifier.height(16.dp))
@@ -150,10 +156,28 @@ private fun Locked(s: VaultModel.State.Locked, onUnlock: (String, Boolean) -> Un
 }
 
 @Composable
-private fun FileList(s: VaultModel.State.Files, model: VaultModel, onOpen: (File, String) -> Unit, onSave: (File, String) -> Unit) {
+private fun FileList(s: VaultModel.State.Files, model: VaultModel, onOpen: (File, String) -> Unit, onSave: (File, String) -> Unit, onAdd: () -> Unit) {
     val context = LocalContext.current
+    val up = s.uploading
+    if (up != null) {
+        Column(Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite }) {
+            Text(
+                stringResource(R.string.omnia_vault_adding, up.number, up.total, up.name),
+                style = body,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Spacer(Modifier.height(8.dp))
+            LinearProgressIndicator(progress = up.progress, color = OmniaColors.Gold, backgroundColor = OmniaColors.Line, modifier = Modifier.fillMaxWidth())
+            Spacer(Modifier.height(4.dp))
+            Text(stringResource(R.string.omnia_vault_adding_note), style = small)
+        }
+    } else if (s.opening == null) {
+        GoldButton(stringResource(R.string.omnia_vault_add), onAdd)
+    }
+    Spacer(Modifier.height(12.dp))
     if (s.error != null) {
-        Text(stringResource(problemText(s.error)), style = body.copy(color = OmniaColors.Error))
+        Text(stringResource(problemText(s.error)), style = body.copy(color = OmniaColors.Error), modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive })
         Spacer(Modifier.height(8.dp))
     }
     if (s.entries.isEmpty()) {
@@ -166,7 +190,7 @@ private fun FileList(s: VaultModel.State.Files, model: VaultModel, onOpen: (File
             Column(
                 Modifier
                     .fillMaxWidth()
-                    .clickable(enabled = e.info != null && s.opening == null) { model.open(e) { f -> onOpen(f, e.info?.type.orEmpty()) } }
+                    .clickable(enabled = e.info != null && s.opening == null && up == null) { model.open(e) { f -> onOpen(f, e.info?.type.orEmpty()) } }
                     .padding(vertical = 12.dp),
             ) {
                 Text(name, style = body, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -176,7 +200,7 @@ private fun FileList(s: VaultModel.State.Files, model: VaultModel, onOpen: (File
                             DateUtils.formatDateTime(context, e.createdAt, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_YEAR),
                         style = small,
                     )
-                    if (e.info != null && s.opening == null) {
+                    if (e.info != null && s.opening == null && up == null) {
                         TextButton(onClick = { model.open(e) { f -> onSave(f, e.info.name) } }) {
                             Text(stringResource(R.string.omnia_vault_save).uppercase(), style = label.copy(color = OmniaColors.Gold, fontSize = 12.sp))
                         }
@@ -210,4 +234,8 @@ private fun problemText(p: VaultModel.Problem) = when (p) {
     VaultModel.Problem.OFFLINE -> R.string.omnia_error_offline
     VaultModel.Problem.SIGNED_OUT -> R.string.omnia_vault_sign_in_first
     VaultModel.Problem.DAMAGED -> R.string.omnia_vault_damaged
+    VaultModel.Problem.NO_CREDIT -> R.string.omnia_vault_upload_no_room
+    VaultModel.Problem.TOO_LARGE -> R.string.omnia_vault_upload_too_large
+    VaultModel.Problem.BUSY -> R.string.omnia_vault_upload_busy
+    VaultModel.Problem.UPLOAD_FAILED -> R.string.omnia_vault_upload_failed
 }

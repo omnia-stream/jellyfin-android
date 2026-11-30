@@ -9,7 +9,9 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.longOrNull
+import kotlinx.serialization.json.put
 
 internal object VaultJson {
     /** {"name": string, "type": string, "size": integer} or null. */
@@ -22,4 +24,11 @@ internal object VaultJson {
     } catch (e: IllegalArgumentException) {
         null
     }
+
+    /** {"name","type","size"} in that order, as the website writes it. */
+    fun infoJson(info: VaultCrypto.FileInfo): String = buildJsonObject {
+        put("name", info.name)
+        put("type", info.type)
+        put("size", info.size)
+    }.toString()
 }

@@ -36,6 +36,10 @@ object VaultCrypto {
     const val MIN_ITERATIONS = 100_000
     const val MIN_PASSPHRASE_CHARS = 12
     private const val HEADER_BYTES = 1 + IV_BYTES
+    const val SEAL_OVERHEAD = HEADER_BYTES + TAG_BYTES
+    /** Largest file the server accepts (20 GiB, D-050). */
+    const val MAX_FILE_BYTES = 20L * 1024 * 1024 * 1024
+    private const val FILE_ID_ALPHABET = "0123456789abcdefghjkmnpqrstvwxyz"
     private const val FORMAT_CHUNKS = 2
     private const val FORMAT_WRAP = 3
     private const val RECOVERY_CHARS = 52
@@ -112,11 +116,40 @@ object VaultCrypto {
         return VaultJson.parseInfo(json) ?: throw VaultException("file info is malformed")
     }
 
+    /** Seals a file's name, type and size, bound to its id (the same JSON the website seals). */
+    fun encryptInfo(key: ByteArray, info: FileInfo, fileId: String): String {
+        val json = VaultJson.infoJson(info)
+        return Base64.getEncoder().encodeToString(seal(key, json.toByteArray(), "omnia-vault-info-v1:$fileId".toByteArray(), FORMAT_CHUNKS))
+    }
+
+    /** Number of chunks for a file of `size` bytes (an empty file still has one, empty, chunk). */
+    fun chunkCount(size: Long): Int {
+        require(size >= 0) { "size must not be negative" }
+        return maxOf(1L, (size + CHUNK_BYTES - 1) / CHUNK_BYTES).toInt()
+    }
+
+    /** Size of chunk `index` once sealed: plaintext + 1-byte version + 12-byte IV + 16-byte tag. */
+    fun sealedChunkBytes(size: Long, index: Int): Int {
+        val count = chunkCount(size)
+        require(index in 0 until count) { "chunk index out of range" }
+        val plain = if (index < count - 1) CHUNK_BYTES.toLong() else size - CHUNK_BYTES.toLong() * (count - 1)
+        return (plain + SEAL_OVERHEAD).toInt()
+    }
+
+    /** Total sealed size of a file of `size` bytes (what the server checks the upload against). */
+    fun sealedBytes(size: Long): Long = (0 until chunkCount(size)).sumOf { sealedChunkBytes(size, it).toLong() }
+
+    /** A new Vault file id: "v-" + 16 random characters (the website's alphabet). */
+    fun newFileId(): String {
+        val bytes = ByteArray(16).also(random::nextBytes)
+        return "v-" + bytes.joinToString("") { FILE_ID_ALPHABET[(it.toInt() and 0xFF) % 32].toString() }
+    }
+
     /** Opens one chunk. `objectKey` is the chunk's storage key; `last` must be true only for the final chunk. */
     fun decryptChunk(key: ByteArray, envelope: ByteArray, objectKey: String, last: Boolean): ByteArray =
         open(key, envelope, chunkAad(objectKey, last), FORMAT_CHUNKS)
 
-    /** Seals one chunk (for uploads, a later step; also used by tests). */
+    /** Seals one chunk for upload. `last` must be true only for the final chunk. */
     fun encryptChunk(key: ByteArray, plaintext: ByteArray, objectKey: String, last: Boolean): ByteArray {
         require(plaintext.size <= CHUNK_BYTES) { "chunk larger than $CHUNK_BYTES bytes" }
         return seal(key, plaintext, chunkAad(objectKey, last), FORMAT_CHUNKS)

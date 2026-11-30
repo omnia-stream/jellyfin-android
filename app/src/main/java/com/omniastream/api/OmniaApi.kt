@@ -98,13 +98,61 @@ class OmniaApi(private val baseUrl: String, private val token: () -> String?) {
     }
 
     /** Short-lived download links for chunks [from, from + count) of a ready Vault file (at most 32 per call). */
-    suspend fun downloadUrls(fileId: String, from: Int, count: Int): List<String> {
+    suspend fun downloadUrls(fileId: String, from: Int, count: Int): List<String> = chunkUrls(fileId, from, count, "GET")
+
+    /**
+     * Starts a Vault upload (D-050). Everything sent is sealed on the phone: the file info is ciphertext, and the
+     * server only learns the number of chunks and their total sealed size.
+     */
+    suspend fun startVaultFile(fileId: String, sealedInfo: String, chunks: Int, sealedBytes: Long) {
+        val body = buildJsonObject {
+            put("fileId", fileId)
+            put("info", sealedInfo)
+            put("chunks", chunks)
+            put("sealedBytes", sealedBytes)
+        }
+        request("POST", "/api/vault/files", body)
+    }
+
+    /** Short-lived upload links for chunks [from, from + count) (at most 32 per call). Each link fixes its chunk's exact size. */
+    suspend fun uploadUrls(fileId: String, from: Int, count: Int): List<String> = chunkUrls(fileId, from, count, "PUT")
+
+    /** Marks an upload finished once every chunk is stored. 409 "incomplete" if a chunk is missing. */
+    suspend fun completeVaultFile(fileId: String) {
+        request("POST", "/api/vault/files/$fileId/complete", buildJsonObject { })
+    }
+
+    /** Gives up an unfinished upload (the app can't delete finished files; that is website-only). */
+    suspend fun abandonVaultFile(fileId: String) {
+        request("DELETE", "/api/vault/files/$fileId")
+    }
+
+    private suspend fun chunkUrls(fileId: String, from: Int, count: Int, method: String): List<String> {
         val body = buildJsonObject {
             put("from", from)
             put("count", count)
-            put("method", "GET")
+            put("method", method)
         }
         return request("POST", "/api/vault/files/$fileId/urls", body).jsonObject["urls"]?.jsonArray.orEmpty().map { it.jsonPrimitive.content }
+    }
+
+    /** Uploads one sealed chunk straight to storage through a short-lived link (no Omnia token is sent to storage). */
+    suspend fun putBytes(url: String, bytes: ByteArray, length: Int = bytes.size) = withContext(Dispatchers.IO) {
+        val c = URL(url).openConnection() as HttpURLConnection
+        c.requestMethod = "PUT"
+        c.connectTimeout = TIMEOUT_MS
+        c.readTimeout = UPLOAD_TIMEOUT_MS
+        c.instanceFollowRedirects = false
+        c.doOutput = true
+        // The exact size is part of the link's signature, so it must go as a Content-Length, not chunked.
+        c.setFixedLengthStreamingMode(length)
+        try {
+            c.outputStream.use { it.write(bytes, 0, length) }
+            val status = c.responseCode
+            if (status !in 200..299) throw HttpException(status, null)
+        } finally {
+            c.disconnect()
+        }
     }
 
     /** Fetches bytes from a short-lived storage link (no Omnia token is sent to storage). */
@@ -166,5 +214,6 @@ class OmniaApi(private val baseUrl: String, private val token: () -> String?) {
 
     private companion object {
         const val TIMEOUT_MS = 20_000
+        const val UPLOAD_TIMEOUT_MS = 120_000
     }
 }

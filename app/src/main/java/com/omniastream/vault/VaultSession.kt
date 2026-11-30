@@ -6,9 +6,15 @@
 package com.omniastream.vault
 
 import com.omniastream.api.OmniaApi
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
+import timber.log.Timber
 import java.io.File
+import java.io.IOException
+import java.io.InputStream
 
 /**
  * An unlocked Vault, in memory only. Omnia's servers supply sealed data and short-lived download links; everything is
@@ -108,6 +114,92 @@ class VaultSession(private val api: OmniaApi, private val memberId: String, priv
         }
     }
 
+    /** A file the member picked to add: its name, type and exact size, and a way to read it from the start. */
+    class UploadSource(val name: String, val type: String, val size: Long, val open: () -> InputStream?)
+
+    /**
+     * Seals and uploads one file (D-050). Zero-knowledge: the name, type and contents are sealed here with the Vault
+     * key; Omnia only receives ciphertext and sizes, and the chunks go straight to storage through short-lived links.
+     * One chunk (8 MiB) is in memory at a time. If anything fails or the upload is cancelled, the unfinished file is
+     * removed again, so nothing half-uploaded stays in the Vault.
+     */
+    suspend fun upload(src: UploadSource, onProgress: (Float) -> Unit): Unit = withContext(Dispatchers.IO) {
+        // A copy, so locking the Vault (which wipes the key) can't change the key halfway through a file.
+        val k = key?.copyOf() ?: throw VaultException("locked")
+        try {
+            if (src.size < 0) throw VaultException("unknown size")
+            if (src.size > VaultCrypto.MAX_FILE_BYTES) throw UploadTooLarge()
+            val fileId = VaultCrypto.newFileId()
+            val chunks = VaultCrypto.chunkCount(src.size)
+            val info = VaultCrypto.encryptInfo(k, VaultCrypto.FileInfo(src.name.take(MAX_NAME_CHARS), src.type, src.size), fileId)
+            api.startVaultFile(fileId, info, chunks, VaultCrypto.sealedBytes(src.size))
+            var finished = false
+            try {
+                val input = src.open() ?: throw IOException("can't read the file")
+                input.use {
+                    val buf = ByteArray(VaultCrypto.CHUNK_BYTES)
+                    var index = 0
+                    while (index < chunks) {
+                        val urls = api.uploadUrls(fileId, index, minOf(UPLOAD_BATCH, chunks - index))
+                        for (url in urls) {
+                            val want = VaultCrypto.sealedChunkBytes(src.size, index) - VaultCrypto.SEAL_OVERHEAD
+                            if (readFully(input, buf, want) != want) throw VaultException("the file got shorter while uploading")
+                            val last = index == chunks - 1
+                            val sealed = VaultCrypto.encryptChunk(k, buf.copyOf(want), VaultCrypto.chunkKey(memberId, fileId, index), last)
+                            putChunk(fileId, index, url, sealed)
+                            index++
+                            onProgress(index.toFloat() / chunks)
+                        }
+                    }
+                    if (input.read() != -1) throw VaultException("the file got longer while uploading")
+                }
+                api.completeVaultFile(fileId)
+                finished = true
+            } finally {
+                if (!finished) withContext(NonCancellable) {
+                    try {
+                        api.abandonVaultFile(fileId)
+                    } catch (e: IOException) {
+                        Timber.w("Vault upload: couldn't remove the unfinished file: %s", e.message)
+                    }
+                }
+            }
+        } finally {
+            k.fill(0)
+        }
+    }
+
+    /** One chunk, with up to 3 tries; a retry gets a fresh link (links last 15 minutes). */
+    private suspend fun putChunk(fileId: String, index: Int, firstUrl: String, sealed: ByteArray) {
+        var url = firstUrl
+        var attempt = 0
+        while (true) {
+            try {
+                api.putBytes(url, sealed)
+                return
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: IOException) {
+                if (++attempt >= PUT_TRIES) throw e
+                Timber.w("Vault upload: chunk %d failed (%s), retrying", index, e.message)
+                delay(attempt * RETRY_DELAY_MS)
+                url = api.uploadUrls(fileId, index, 1).firstOrNull() ?: throw e
+            }
+        }
+    }
+
+    private fun readFully(input: InputStream, buf: ByteArray, want: Int): Int {
+        var got = 0
+        while (got < want) {
+            val n = input.read(buf, got, want - got)
+            if (n < 0) break
+            got += n
+        }
+        return got
+    }
+
+    class UploadTooLarge : IOException("larger than 20 GiB")
+
     fun lock() {
         key?.fill(0)
         key = null
@@ -117,6 +209,11 @@ class VaultSession(private val api: OmniaApi, private val memberId: String, priv
     companion object {
         const val OPENED_DIR = "vault-opened"
         private const val URL_BATCH = 32
-        private const val SEAL_OVERHEAD = 29
+        private const val SEAL_OVERHEAD = VaultCrypto.SEAL_OVERHEAD
+        /** Few links per batch, so a slow phone connection doesn't outlast them (15 minutes). */
+        private const val UPLOAD_BATCH = 4
+        private const val PUT_TRIES = 3
+        private const val RETRY_DELAY_MS = 2_000L
+        private const val MAX_NAME_CHARS = 255
     }
 }

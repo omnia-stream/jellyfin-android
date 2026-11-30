@@ -97,4 +97,42 @@ class VaultCryptoTest : FunSpec({
         shouldThrow<IllegalArgumentException> { VaultCrypto.passphraseKey("short", salt, iterations) }
         shouldThrow<IllegalArgumentException> { VaultCrypto.passphraseKey("long enough passphrase", salt, 1000) }
     }
+
+    test("uploads: file info is sealed as the website seals it, and opens again") {
+        val key = VaultCrypto.fromBase64(f3.s("vaultKey"))
+        val info = VaultCrypto.FileInfo("a\"b é\n.txt", "text/plain", 5)
+        // Same text as the website's JSON.stringify({ name, type, size }).
+        VaultJson.infoJson(info) shouldBe """{"name":"a\"b é\n.txt","type":"text/plain","size":5}"""
+        val sealed = VaultCrypto.encryptInfo(key, info, "v-abc")
+        VaultCrypto.decryptInfo(key, sealed, "v-abc") shouldBe info
+        shouldThrow<VaultException> { VaultCrypto.decryptInfo(key, sealed, "v-other") }
+    }
+
+    test("uploads: chunk counts and sealed sizes match the website") {
+        val mib8 = VaultCrypto.CHUNK_BYTES.toLong()
+        VaultCrypto.chunkCount(0) shouldBe 1
+        VaultCrypto.sealedChunkBytes(0, 0) shouldBe 29
+        VaultCrypto.chunkCount(mib8) shouldBe 1
+        VaultCrypto.sealedBytes(mib8) shouldBe mib8 + 29
+        VaultCrypto.chunkCount(mib8 + 1) shouldBe 2
+        VaultCrypto.sealedChunkBytes(mib8 + 1, 0) shouldBe (mib8 + 29).toInt()
+        VaultCrypto.sealedChunkBytes(mib8 + 1, 1) shouldBe 30
+        VaultCrypto.sealedBytes(3 * mib8 + 100) shouldBe 3 * (mib8 + 29) + 129
+        VaultCrypto.chunkCount(VaultCrypto.MAX_FILE_BYTES) shouldBe 2560
+        shouldThrow<IllegalArgumentException> { VaultCrypto.sealedChunkBytes(10, 1) }
+    }
+
+    test("uploads: a sealed chunk opens with the reference rules (bound to its place and to last)") {
+        val key = VaultCrypto.fromBase64(f3.s("vaultKey"))
+        val sealed = VaultCrypto.encryptChunk(key, plain[0], keys[0], last = true)
+        sealed.size shouldBe plain[0].size + VaultCrypto.SEAL_OVERHEAD
+        VaultCrypto.decryptChunk(key, sealed, keys[0], last = true) shouldBe plain[0]
+        shouldThrow<VaultException> { VaultCrypto.decryptChunk(key, sealed, keys[0], last = false) }
+    }
+
+    test("uploads: new file ids look like the website's") {
+        val ids = (1..200).map { VaultCrypto.newFileId() }
+        ids.all { Regex("^v-[0-9a-hjkmnp-tv-z]{16}$").matches(it) } shouldBe true
+        ids.toSet().size shouldBe ids.size
+    }
 })
