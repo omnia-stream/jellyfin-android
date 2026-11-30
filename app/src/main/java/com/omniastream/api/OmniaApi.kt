@@ -5,7 +5,11 @@
  */
 package com.omniastream.api
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
@@ -23,6 +27,8 @@ import kotlinx.serialization.json.put
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicLong
 
 /**
  * Omnia's app API (the website's /api/app routes and the few member routes a device token may use).
@@ -136,8 +142,14 @@ class OmniaApi(private val baseUrl: String, private val token: () -> String?) {
         return request("POST", "/api/vault/files/$fileId/urls", body).jsonObject["urls"]?.jsonArray.orEmpty().map { it.jsonPrimitive.content }
     }
 
-    /** Uploads one sealed chunk straight to storage through a short-lived link (no Omnia token is sent to storage). */
-    suspend fun putBytes(url: String, bytes: ByteArray, length: Int = bytes.size) = withContext(Dispatchers.IO) {
+    /**
+     * Uploads one sealed chunk straight to storage through a short-lived link (no Omnia token is sent to storage).
+     *
+     * A blocking socket write ignores coroutine cancellation and has no timeout of its own, so a guard closes the
+     * connection as soon as the upload is cancelled (Lock, Cancel, sign-out), or when sending makes no progress for
+     * [stallMs] (security review 9, M1). The caller then wipes the key without waiting on a dead link.
+     */
+    suspend fun putBytes(url: String, bytes: ByteArray, length: Int = bytes.size, stallMs: Long = STALL_MS) = withContext(Dispatchers.IO) {
         val c = URL(url).openConnection() as HttpURLConnection
         c.requestMethod = "PUT"
         c.connectTimeout = TIMEOUT_MS
@@ -146,11 +158,43 @@ class OmniaApi(private val baseUrl: String, private val token: () -> String?) {
         c.doOutput = true
         // The exact size is part of the link's signature, so it must go as a Content-Length, not chunked.
         c.setFixedLengthStreamingMode(length)
+        val lastProgress = AtomicLong(System.nanoTime())
+        val sending = AtomicBoolean(true)
+        val stalled = AtomicBoolean(false)
+        val guard = launch {
+            try {
+                while (true) {
+                    delay(GUARD_TICK_MS)
+                    if (sending.get() && System.nanoTime() - lastProgress.get() > stallMs * 1_000_000) {
+                        stalled.set(true)
+                        c.disconnect()
+                        return@launch
+                    }
+                }
+            } catch (e: CancellationException) {
+                c.disconnect() // cancelled (or finished): closing unblocks a stuck write
+                throw e
+            }
+        }
         try {
-            c.outputStream.use { it.write(bytes, 0, length) }
+            c.outputStream.use { out ->
+                var off = 0
+                while (off < length) {
+                    val n = minOf(WRITE_SLICE, length - off)
+                    out.write(bytes, off, n)
+                    off += n
+                    lastProgress.set(System.nanoTime())
+                }
+            }
+            sending.set(false) // waiting for storage's reply is covered by the read timeout
             val status = c.responseCode
             if (status !in 200..299) throw HttpException(status, null)
+        } catch (e: IOException) {
+            ensureActive() // cancelled: say so (the closed connection is only how the write was stopped)
+            if (stalled.get()) throw IOException("upload made no progress for ${stallMs / 1000} s")
+            throw e
         } finally {
+            guard.cancel()
             c.disconnect()
         }
     }
@@ -215,5 +259,9 @@ class OmniaApi(private val baseUrl: String, private val token: () -> String?) {
     private companion object {
         const val TIMEOUT_MS = 20_000
         const val UPLOAD_TIMEOUT_MS = 120_000
+        /** A chunk upload with no progress for this long is given up (and retried by the caller with a new link). */
+        const val STALL_MS = 60_000L
+        const val GUARD_TICK_MS = 1_000L
+        const val WRITE_SLICE = 64 * 1024
     }
 }

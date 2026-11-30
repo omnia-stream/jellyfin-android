@@ -7,6 +7,7 @@ package com.omniastream.vault
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.os.SystemClock
 import com.omniastream.api.OmniaApi
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -59,6 +60,7 @@ object VaultUploads {
     fun start(context: Context, session: VaultSession, sources: List<VaultSession.UploadSource>): Boolean {
         if (running || sources.isEmpty()) return false
         val key = session.keyCopy() ?: return false
+        val sealer = VaultCrypto.ChunkSealer(key)
         val app = context.applicationContext
         val pending = PrefsPendingIds(app)
         val id = ++batch
@@ -66,10 +68,11 @@ object VaultUploads {
         job = scope.launch {
             var problem: VaultModel.Problem? = null
             try {
-                problem = runUploadBatch(sources, key, MAX_BATCH_MS, { src, k, waiting, progress ->
-                    session.upload(src, k, pending, waiting, progress)
+                problem = runUploadBatch(sources, key, MAX_BATCH_MS, SystemClock::elapsedRealtime, { src, k, waiting, progress ->
+                    session.upload(src, k, sealer, pending, waiting, progress)
                 }) { up -> _state.value = State.Running(id, up) }
             } finally {
+                sources.forEach { it.release() } // read access to shared files is no longer needed
                 _state.value = State.Done(id, problem)
                 if (problem != null && !screenVisible) VaultUploadNotifications.failed(app)
             }
@@ -118,7 +121,7 @@ object VaultUploads {
         } catch (e: CancellationException) {
             throw e
         } catch (e: RuntimeException) {
-            Timber.w("Vault: cleanup of unfinished uploads failed: %s", e.message)
+            Timber.w("Vault: cleanup of unfinished uploads failed (%s)", logReason(e))
         }
     }
 }
@@ -126,26 +129,34 @@ object VaultUploads {
 /**
  * Adds [sources] one after another with [uploadOne], reporting each file's progress, and stops at the first failure
  * (returned as a [VaultModel.Problem]; null when everything was added). [key] is wiped when this returns, throws or is
- * cancelled. After [maxMs] it gives up (the running file is removed by [uploadOne]'s own cleanup).
+ * cancelled. After [maxMs] it gives up (the running file is removed by [uploadOne]'s own cleanup). The cap is checked
+ * against [now] (the real-time clock, which keeps counting in deep sleep; security review 9, L2) before each file and
+ * after each chunk; a stalled chunk is ended by the upload's own no-progress guard.
  */
 internal suspend fun runUploadBatch(
     sources: List<VaultSession.UploadSource>,
     key: ByteArray,
     maxMs: Long,
+    now: () -> Long,
     uploadOne: suspend (VaultSession.UploadSource, ByteArray, (Boolean) -> Unit, (Float) -> Unit) -> Unit,
     report: (VaultModel.Upload) -> Unit,
 ): VaultModel.Problem? {
+    val deadline = now() + maxMs
+    fun checkDeadline() {
+        if (now() > deadline) throw BatchTooLong()
+    }
     try {
         return withTimeout(maxMs) {
             for ((i, src) in sources.withIndex()) {
                 var upload = VaultModel.Upload(src.name, i + 1, sources.size, 0f)
                 report(upload)
                 val problem = try {
+                    checkDeadline()
                     uploadOne(
                         src,
                         key,
                         { w -> upload = upload.copy(waiting = w); report(upload) },
-                        { p -> upload = upload.copy(progress = p); report(upload) },
+                        { p -> checkDeadline(); upload = upload.copy(progress = p); report(upload) },
                     )
                     null
                 } catch (e: CancellationException) {
@@ -162,14 +173,19 @@ internal suspend fun runUploadBatch(
         return VaultModel.Problem.UPLOAD_FAILED
     } finally {
         key.fill(0)
+        Timber.d("Vault upload: key copy wiped (batch ended)")
     }
 }
 
+/** The batch ran longer than its cap (24 hours of real time). */
+internal class BatchTooLong : Exception("gave up after the time cap")
+
 /** What to tell the member when adding a file failed. */
 internal fun uploadProblem(e: Exception): VaultModel.Problem = when (e) {
+    is BatchTooLong -> VaultModel.Problem.UPLOAD_FAILED.also { Timber.w("Vault upload: gave up after the 24-hour cap") }
     is VaultSession.UploadTooLarge -> VaultModel.Problem.TOO_LARGE
     is OmniaApi.HttpException -> {
-        Timber.w("Vault upload refused: %s", e.message)
+        Timber.w("Vault upload refused (%s)", logReason(e))
         when {
             e.status == 401 -> VaultModel.Problem.SIGNED_OUT
             e.status == 402 -> VaultModel.Problem.NO_CREDIT
@@ -178,9 +194,9 @@ internal fun uploadProblem(e: Exception): VaultModel.Problem = when (e) {
             else -> VaultModel.Problem.UPLOAD_FAILED
         }
     }
-    is VaultException -> VaultModel.Problem.UPLOAD_FAILED.also { Timber.w("Vault upload failed: %s", e.message) }
-    is IOException -> VaultModel.Problem.OFFLINE.also { Timber.w("Vault upload failed: %s", e.message) }
-    else -> VaultModel.Problem.UPLOAD_FAILED.also { Timber.w(e, "Vault upload failed") }
+    is VaultException -> VaultModel.Problem.UPLOAD_FAILED.also { Timber.w("Vault upload failed (%s)", logReason(e)) }
+    is IOException -> VaultModel.Problem.OFFLINE.also { Timber.w("Vault upload failed (%s)", logReason(e)) }
+    else -> VaultModel.Problem.UPLOAD_FAILED.also { Timber.w("Vault upload failed (%s)", logReason(e)) }
 }
 
 /**
@@ -239,7 +255,7 @@ internal suspend fun cleanUpPending(pending: PendingIds, ids: Set<String> = pend
             if (e.status == 401 || e.status == 429) return
             if (e.status in 400..499) pending.remove(id)
         } catch (e: IOException) {
-            Timber.w("Vault: couldn't remove an unfinished upload yet: %s", e.message)
+            Timber.w("Vault: couldn't remove an unfinished upload yet (%s)", logReason(e))
         }
     }
 }

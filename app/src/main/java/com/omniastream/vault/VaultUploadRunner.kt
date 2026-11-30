@@ -100,7 +100,14 @@ class VaultUploadJobService : JobService() {
 
     override fun onStartJob(params: JobParameters): Boolean {
         val batch = params.extras.getLong(VaultUploadRunner.EXTRA_BATCH)
-        val up = (VaultUploads.state.value as? VaultUploads.State.Running)?.upload
+        val running = VaultUploads.state.value as? VaultUploads.State.Running
+        if (running?.batch != batch) {
+            // Android restarted the job after the app was killed: the key is gone and nothing runs, so end quietly
+            // without a notification, and remove the unfinished upload now (security review 9, L5).
+            VaultUploads.cleanUp(this, com.omniastream.OmniaServices.api(this))
+            return false
+        }
+        val up = running.upload
         setNotification(params, VaultUploadNotifications.PROGRESS_ID, VaultUploadNotifications.progress(this, up), JOB_END_NOTIFICATION_POLICY_REMOVE)
         watching = scope.watch(this, batch) { jobFinished(params, false) }
         return true
@@ -122,18 +129,22 @@ class VaultUploadJobService : JobService() {
 /** Android 8 to 13: a dataSync foreground service. */
 class VaultUploadService : Service() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
-    private var watching: Job? = null
-    private var lastStartId = 0
+    private var latestStartId = 0
 
+    /**
+     * One watcher per start, each for its own batch. Only the watcher of the latest start stops the service, so a
+     * batch started just as the previous one ends keeps its service (security review 9, L7).
+     */
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        lastStartId = startId
-        val up = (VaultUploads.state.value as? VaultUploads.State.Running)?.upload
+        latestStartId = startId
+        val batch = intent?.getLongExtra(VaultUploadRunner.EXTRA_BATCH, -1L) ?: -1L
+        val up = (VaultUploads.state.value as? VaultUploads.State.Running)?.takeIf { it.batch == batch }?.upload
         val type = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC else 0
         ServiceCompat.startForeground(this, VaultUploadNotifications.PROGRESS_ID, VaultUploadNotifications.progress(this, up), type)
-        if (watching?.isActive != true) {
-            watching = scope.watch(this, null) {
+        scope.watch(this, batch) {
+            if (startId == latestStartId) {
                 ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
-                stopSelf(lastStartId)
+                stopSelf(startId)
             }
         }
         return START_NOT_STICKY

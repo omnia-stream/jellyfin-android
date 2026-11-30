@@ -1,30 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Omnia: backup and phone-to-phone transfer rules for Android 12+, the same as backup_content.xml (used up to Android
-  11). Only the items listed are copied: never app_webview (the member server's sign-in), Omnia's sign-in
-  (omnia_account) or the Vault upload ids (omnia_vault_pending).
+  Omnia: backup and phone-to-phone transfer rules for Android 12+, the same as backup_content.xml: nothing is copied.
+  allowBackup="false" turns off cloud backup but not phone-to-phone transfer, so both are excluded here. Upstream's
+  database and app_webview hold the sign-in to the member's server; Omnia's sign-in (omnia_account) and the Vault upload
+  ids (omnia_vault_pending) never leave the phone either. An empty list would mean "copy everything".
 -->
 <data-extraction-rules>
     <cloud-backup>
-        <include
-            domain="database"
-            path="." />
-        <include
-            domain="sharedpref"
-            path="org.jellyfin.mobile_preferences" />
-        <include
-            domain="sharedpref"
-            path="org.jellyfin.mobile.debug_preferences" />
+        <exclude domain="root" path="." />
+        <exclude domain="file" path="." />
+        <exclude domain="database" path="." />
+        <exclude domain="sharedpref" path="." />
+        <exclude domain="external" path="." />
     </cloud-backup>
     <device-transfer>
-        <include
-            domain="database"
-            path="." />
-        <include
-            domain="sharedpref"
-            path="org.jellyfin.mobile_preferences" />
-        <include
-            domain="sharedpref"
-            path="org.jellyfin.mobile.debug_preferences" />
+        <exclude domain="root" path="." />
+        <exclude domain="file" path="." />
+        <exclude domain="database" path="." />
+        <exclude domain="sharedpref" path="." />
+        <exclude domain="external" path="." />
     </device-transfer>
 </data-extraction-rules>

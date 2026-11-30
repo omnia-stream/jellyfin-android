@@ -155,6 +155,35 @@ object VaultCrypto {
         return seal(key, plaintext, chunkAad(objectKey, last), FORMAT_CHUNKS)
     }
 
+    /**
+     * Seals chunks for one batch of uploads with one key object and one cipher (security review 9, L3): fewer copies
+     * of the key wait for garbage collection than a new one per chunk (about 2,560 for a 20 GiB file). A fresh random
+     * IV every chunk, as in [encryptChunk], whose output this matches. Seals straight from the read buffer, so no
+     * extra plaintext copy is made.
+     */
+    class ChunkSealer(key: ByteArray) {
+        init {
+            require(key.size == KEY_BYTES) { "key must be $KEY_BYTES bytes" }
+        }
+
+        private val spec = SecretKeySpec(key, "AES")
+        private val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+
+        @Synchronized
+        fun seal(plaintext: ByteArray, length: Int, objectKey: String, last: Boolean): ByteArray {
+            require(length in 0..minOf(CHUNK_BYTES, plaintext.size)) { "bad chunk length" }
+            val out = ByteArray(HEADER_BYTES + length + TAG_BYTES)
+            out[0] = FORMAT_CHUNKS.toByte()
+            val iv = ByteArray(IV_BYTES).also(random::nextBytes)
+            iv.copyInto(out, 1)
+            cipher.init(Cipher.ENCRYPT_MODE, spec, GCMParameterSpec(TAG_BYTES * 8, iv))
+            cipher.updateAAD(chunkAad(objectKey, last))
+            val n = cipher.doFinal(plaintext, 0, length, out, HEADER_BYTES)
+            check(n == length + TAG_BYTES)
+            return out
+        }
+    }
+
     /** Storage key of chunk `index` of a Vault file. */
     fun chunkKey(memberId: String, fileId: String, index: Int) = "members/$memberId/vault/$fileId/$index"
 

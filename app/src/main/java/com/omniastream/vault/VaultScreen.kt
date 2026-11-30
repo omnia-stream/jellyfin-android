@@ -38,6 +38,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -106,7 +107,10 @@ fun VaultScreen(
 @Composable
 private fun Locked(s: VaultModel.State.Locked, onUnlock: (String, Boolean) -> Unit) {
     var recovery by rememberSaveable { mutableStateOf(false) }
-    var secret by rememberSaveable { mutableStateOf("") }
+    // remember, not rememberSaveable: saved screen state is handed to the system and kept across process death, so
+    // the passphrase or recovery code would outlive this screen (security review 9, P1). It is dropped when the Vault
+    // unlocks (this screen leaves) and when the member switches between passphrase and recovery code.
+    var secret by remember { mutableStateOf("") }
     Column(Modifier.widthIn(max = 520.dp).fillMaxWidth()) {
         Text(stringResource(if (recovery) R.string.omnia_vault_recovery_help else R.string.omnia_vault_passphrase_help), style = body)
         Spacer(Modifier.height(16.dp))

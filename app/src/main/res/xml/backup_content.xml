@@ -1,18 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Only the items listed here are backed up; everything else stays out (Omnia's sign-in, Vault upload ids, opened Vault
-  files). Omnia change: upstream also backed up app_webview, which holds the sign-in to the member's server; restoring
-  it to another phone would arrive signed in. It is left out now (Omnia's own sign-in sets up a new phone anyway).
+  Omnia: nothing is backed up (the manifest also sets allowBackup="false"). Upstream backed up the app_webview folder
+  and the "jellyfin" database, and both hold the sign-in to the member's server (security review 7 and 9, M2):
+  restoring a backup would arrive signed in. A new phone is set up with Omnia's own sign-in instead.
+  An empty list here would mean "back up everything", so every domain is excluded explicitly.
   Keep data_extraction_rules.xml (Android 12+) the same.
 -->
 <full-backup-content>
-    <include
-        domain="database"
-        path="." />
-    <include
-        domain="sharedpref"
-        path="org.jellyfin.mobile_preferences" />
-    <include
-        domain="sharedpref"
-        path="org.jellyfin.mobile.debug_preferences" />
+    <exclude domain="root" path="." />
+    <exclude domain="file" path="." />
+    <exclude domain="database" path="." />
+    <exclude domain="sharedpref" path="." />
+    <exclude domain="external" path="." />
 </full-backup-content>

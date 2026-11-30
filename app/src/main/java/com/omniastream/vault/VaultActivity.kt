@@ -80,7 +80,7 @@ class VaultActivity : ComponentActivity() {
     }
 
     /** Name, type and exact size of a picked file. The size is counted by reading the file if the picker doesn't say. */
-    private fun uploadSource(uri: Uri): VaultSession.UploadSource? = try {
+    private fun uploadSource(uri: Uri, release: () -> Unit = {}): VaultSession.UploadSource? = try {
         var name: String? = null
         var size = -1L
         contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE), null, null, null)?.use { c ->
@@ -108,7 +108,8 @@ class VaultActivity : ComponentActivity() {
             name = name?.takeIf { it.isNotBlank() } ?: uri.lastPathSegment ?: "file",
             type = contentResolver.getType(uri) ?: "application/octet-stream",
             size = size,
-            open = { contentResolver.openInputStream(uri) },
+            release = release,
+            open = { applicationContext.contentResolver.openInputStream(uri) },
         )
     } catch (e: IOException) {
         null
@@ -164,10 +165,38 @@ class VaultActivity : ComponentActivity() {
             else -> emptyList()
         }.filter { it.scheme == "content" && it.authority?.startsWith(packageName) != true }.take(MAX_SHARED)
         if (uris.isEmpty()) return
+        // The sharing app's read access ends when this screen closes, but uploads carry on in the background
+        // (security review 9, L6): take a grant of our own now, and give it back when the file is done or skipped.
+        val app = applicationContext
+        val held = uris.filter { uri ->
+            try {
+                app.grantUriPermission(app.packageName, uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                true
+            } catch (e: SecurityException) {
+                false
+            }
+        }.toSet()
         lifecycleScope.launch {
-            val sources = withContext(Dispatchers.IO) { uris.mapNotNull(::uploadSource) }
+            val sources = withContext(Dispatchers.IO) {
+                uris.mapNotNull { uri ->
+                    val release = if (uri in held) {
+                        { revokeOwnGrant(app, uri) }
+                    } else {
+                        {}
+                    }
+                    uploadSource(uri, release) ?: null.also { release() }
+                }
+            }
             if (sources.size < uris.size) Toast.makeText(this@VaultActivity, R.string.omnia_vault_upload_unreadable, Toast.LENGTH_LONG).show()
             if (sources.isNotEmpty()) model.offerShared(sources)
+        }
+    }
+
+    private fun revokeOwnGrant(app: android.content.Context, uri: Uri) {
+        try {
+            app.revokeUriPermission(app.packageName, uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        } catch (e: SecurityException) {
+            // Already gone.
         }
     }
 

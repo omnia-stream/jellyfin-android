@@ -18,8 +18,9 @@ here.
   member adds keep uploading in the background (a user-initiated data transfer job on Android 14+, a `dataSync`
   foreground service on Android 8-13), with a notification that shows no file names. The Vault key stays in memory
   only and is wiped when the uploads end, or when the member presses Lock or Cancel, or signs out.
-- **Backups**: the member server's web sign-in (`app_webview`) is no longer included in Android backups, and
-  `data_extraction_rules.xml` applies the same rules to Android 12+ backups and phone-to-phone transfers.
+- **Backups**: off. Nothing is copied to Android backups or phone-to-phone transfers (`allowBackup="false"`, and
+  `backup_content.xml` / `data_extraction_rules.xml` exclude everything). Upstream backed up its database and web
+  storage, which hold the sign-in to the member's server; a new phone is set up with Omnia's own sign-in instead.
 - **Look**: Omnia's name, icon, colours and fonts.
 
 ### Files changed from upstream

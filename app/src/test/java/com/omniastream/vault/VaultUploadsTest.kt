@@ -31,7 +31,7 @@ class VaultUploadsTest : FunSpec({
         val key = ByteArray(32) { 7 }
         val done = mutableListOf<String>()
         val reports = mutableListOf<VaultModel.Upload>()
-        val problem = runUploadBatch(listOf(src("a"), src("b")), key, 60_000, { s, k, _, progress ->
+        val problem = runUploadBatch(listOf(src("a"), src("b")), key, 60_000, { 0L }, { s, k, _, progress ->
             k.all { it == 7.toByte() } shouldBe true // the key is usable while uploading
             progress(1f)
             done += s.name
@@ -56,7 +56,7 @@ class VaultUploadsTest : FunSpec({
         for ((error, expected) in cases) {
             val key = ByteArray(32) { 1 }
             val tried = mutableListOf<String>()
-            val problem = runUploadBatch(listOf(src("a"), src("b")), key, 60_000, { s, _, _, _ ->
+            val problem = runUploadBatch(listOf(src("a"), src("b")), key, 60_000, { 0L }, { s, _, _, _ ->
                 tried += s.name
                 throw error
             }) { }
@@ -71,7 +71,7 @@ class VaultUploadsTest : FunSpec({
         val started = CompletableDeferred<Unit>()
         coroutineScope {
             val batch = async {
-                runUploadBatch(listOf(src("a")), key, 60_000, { _, _, _, _ ->
+                runUploadBatch(listOf(src("a")), key, 60_000, { 0L }, { _, _, _, _ ->
                     started.complete(Unit)
                     awaitCancellation()
                 }) { }
@@ -85,9 +85,37 @@ class VaultUploadsTest : FunSpec({
 
     test("the time cap ends a stuck batch with a problem and wipes the key") {
         val key = ByteArray(32) { 1 }
-        val problem = runUploadBatch(listOf(src("a")), key, 50, { _, _, _, _ -> awaitCancellation() }) { }
+        val problem = runUploadBatch(listOf(src("a")), key, 50, { 0L }, { _, _, _, _ -> awaitCancellation() }) { }
         problem shouldBe VaultModel.Problem.UPLOAD_FAILED
         key.all { it == 0.toByte() } shouldBe true
+    }
+
+    test("the 24-hour cap counts real time (a clock that keeps going in deep sleep) and wipes the key") {
+        val key = ByteArray(32) { 1 }
+        var clock = 1_000L
+        val tried = mutableListOf<String>()
+        val problem = runUploadBatch(listOf(src("a"), src("b")), key, 24 * 3_600_000L, { clock }, { s, _, _, progress ->
+            tried += s.name
+            clock += 25 * 3_600_000L // the phone slept through a day while this chunk was sent
+            progress(0.5f)
+        }) { }
+        problem shouldBe VaultModel.Problem.UPLOAD_FAILED
+        tried shouldBe listOf("a")
+        key.all { it == 0.toByte() } shouldBe true
+    }
+
+    test("the chunk sealer's output opens like encryptChunk's, with a fresh IV each time, from part of a buffer") {
+        val key = ByteArray(32) { (it * 7).toByte() }
+        val sealer = VaultCrypto.ChunkSealer(key)
+        val buf = ByteArray(1000) { it.toByte() }
+        val objectKey = VaultCrypto.chunkKey("m-test", "v-test", 0)
+        val a = sealer.seal(buf, 600, objectKey, last = true)
+        val b = sealer.seal(buf, 600, objectKey, last = true)
+        a.size shouldBe 600 + VaultCrypto.SEAL_OVERHEAD
+        VaultCrypto.decryptChunk(key, a, objectKey, last = true).toList() shouldBe buf.copyOf(600).toList()
+        VaultCrypto.decryptChunk(key, b, objectKey, last = true).toList() shouldBe buf.copyOf(600).toList()
+        (a.copyOfRange(1, 13).toList() == b.copyOfRange(1, 13).toList()) shouldBe false
+        shouldThrow<VaultException> { VaultCrypto.decryptChunk(key, a, objectKey, last = false) }
     }
 
     test("cleanup removes unfinished uploads and forgets those Omnia has nothing for") {

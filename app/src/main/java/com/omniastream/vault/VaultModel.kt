@@ -41,7 +41,14 @@ class VaultModel private constructor(private val session: VaultSession) {
     val shared: StateFlow<List<VaultSession.UploadSource>> get() = _shared
 
     fun offerShared(sources: List<VaultSession.UploadSource>) {
+        dropShared()
         _shared.value = sources
+    }
+
+    /** Forgets files waiting to be added, giving back their read access. */
+    private fun dropShared() {
+        _shared.value.forEach { it.release() }
+        _shared.value = emptyList()
     }
 
     fun addShared(context: Context) {
@@ -51,9 +58,7 @@ class VaultModel private constructor(private val session: VaultSession) {
         upload(context, sources)
     }
 
-    fun skipShared() {
-        _shared.value = emptyList()
-    }
+    fun skipShared() = dropShared()
 
     private val _state = MutableStateFlow<State>(State.Loading)
     val state: StateFlow<State> get() = _state
@@ -109,7 +114,7 @@ class VaultModel private constructor(private val session: VaultSession) {
                 _state.value = current.copy(opening = null)
                 then(file)
             } catch (e: VaultException) {
-                Timber.w("Vault file failed to open: %s", e.message)
+                Timber.w("Vault file failed to open (%s)", logReason(e))
                 _state.value = current.copy(opening = null, error = Problem.DAMAGED)
             }
         }
@@ -120,9 +125,10 @@ class VaultModel private constructor(private val session: VaultSession) {
      * failure and says why. Lock (not auto-lock) cancels it, and the unfinished file is removed.
      */
     fun upload(context: Context, sources: List<VaultSession.UploadSource>) {
-        val start = _state.value as? State.Files ?: return
-        if (start.uploading != null || start.opening != null || sources.isEmpty()) return
-        VaultUploads.start(context, session, sources)
+        val start = _state.value as? State.Files
+        val started = start != null && start.uploading == null && start.opening == null &&
+            VaultUploads.start(context, session, sources)
+        if (!started) sources.forEach { it.release() } // a running batch releases its own files when it ends
     }
 
     private fun update(change: (State.Files) -> State.Files) {
@@ -137,7 +143,7 @@ class VaultModel private constructor(private val session: VaultSession) {
 
     /** Auto-lock (5 minutes away) or closing the Vault: locks the screen; files being added finish with their own key copy. */
     fun autoLock() {
-        _shared.value = emptyList()
+        dropShared()
         session.lock()
         if (::scope.isInitialized) load()
     }

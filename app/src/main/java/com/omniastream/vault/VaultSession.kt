@@ -114,8 +114,17 @@ class VaultSession(private val api: OmniaApi, private val memberId: String, priv
         }
     }
 
-    /** A file the member picked to add: its name, type and exact size, and a way to read it from the start. */
-    class UploadSource(val name: String, val type: String, val size: Long, val open: () -> InputStream?)
+    /**
+     * A file the member picked to add: its name, type and exact size, and a way to read it from the start. [release]
+     * is called once the file is no longer needed (added, failed, skipped), e.g. to give back read access to a shared file.
+     */
+    class UploadSource(
+        val name: String,
+        val type: String,
+        val size: Long,
+        val release: () -> Unit = {},
+        val open: () -> InputStream?,
+    )
 
     /** A copy of the Vault key for a batch of uploads, which wipes it when done (null while locked). */
     internal fun keyCopy(): ByteArray? = key?.copyOf()
@@ -124,38 +133,39 @@ class VaultSession(private val api: OmniaApi, private val memberId: String, priv
     suspend fun abandon(fileId: String) = api.abandonVaultFile(fileId)
 
     /**
-     * Seals and uploads one file (D-050) with [key] (the batch's own copy; locking the screen doesn't change it).
-     * Zero-knowledge: the name, type and contents are sealed here; Omnia only receives ciphertext and sizes, and the
-     * chunks go straight to storage through short-lived links. One chunk (8 MiB) is in memory at a time. If anything
-     * fails or the upload is cancelled, the unfinished file is removed again, so nothing half-uploaded stays in the
-     * Vault. The file id is remembered in [pending] until the file is finished or removed, so an upload cut off by the
-     * app being killed is removed on a later start.
+     * Seals and uploads one file (D-050) with [key] and [sealer] (the batch's own; locking the screen doesn't change
+     * them). Zero-knowledge: the name, type and contents are sealed here; Omnia only receives ciphertext and sizes, and
+     * the chunks go straight to storage through short-lived links. One chunk (8 MiB) is in memory at a time, and the
+     * read buffer is zeroed at the end. If anything fails or the upload is cancelled (also while it is being started),
+     * the unfinished file is removed again, so nothing half-uploaded stays in the Vault. The file id is remembered in
+     * [pending] until the file is finished or removed, so an upload cut off by the app being killed is removed later.
      */
     suspend fun upload(
         src: UploadSource,
         key: ByteArray,
+        sealer: VaultCrypto.ChunkSealer,
         pending: PendingIds,
         onWaiting: (Boolean) -> Unit = {},
         onProgress: (Float) -> Unit,
     ): Unit = withContext(Dispatchers.IO) {
-        val k = key
         if (src.size < 0) throw VaultException("unknown size")
         if (src.size > VaultCrypto.MAX_FILE_BYTES) throw UploadTooLarge()
         val fileId = VaultCrypto.newFileId()
         val chunks = VaultCrypto.chunkCount(src.size)
-        val info = VaultCrypto.encryptInfo(k, VaultCrypto.FileInfo(src.name.take(MAX_NAME_CHARS), src.type, src.size), fileId)
+        val info = VaultCrypto.encryptInfo(key, VaultCrypto.FileInfo(src.name.take(MAX_NAME_CHARS), src.type, src.size), fileId)
         pending.add(fileId)
-        try {
-            whenNotBusy(onWaiting) { api.startVaultFile(fileId, info, chunks, VaultCrypto.sealedBytes(src.size)) }
-        } catch (e: OmniaApi.HttpException) {
-            pending.remove(fileId) // Omnia refused it: nothing was created.
-            throw e
-        }
+        var refused = false // Omnia refused to start it: nothing was created, nothing to remove
         var finished = false
+        val buf = ByteArray(VaultCrypto.CHUNK_BYTES)
         try {
+            try {
+                whenNotBusy(onWaiting) { api.startVaultFile(fileId, info, chunks, VaultCrypto.sealedBytes(src.size)) }
+            } catch (e: OmniaApi.HttpException) {
+                refused = true
+                throw e
+            }
             val input = src.open() ?: throw IOException("can't read the file")
             input.use {
-                val buf = ByteArray(VaultCrypto.CHUNK_BYTES)
                 var index = 0
                 while (index < chunks) {
                     val urls = whenNotBusy(onWaiting) { api.uploadUrls(fileId, index, minOf(UPLOAD_BATCH, chunks - index)) }
@@ -163,7 +173,7 @@ class VaultSession(private val api: OmniaApi, private val memberId: String, priv
                         val want = VaultCrypto.sealedChunkBytes(src.size, index) - VaultCrypto.SEAL_OVERHEAD
                         if (readFully(input, buf, want) != want) throw VaultException("the file got shorter while uploading")
                         val last = index == chunks - 1
-                        val sealed = VaultCrypto.encryptChunk(k, buf.copyOf(want), VaultCrypto.chunkKey(memberId, fileId, index), last)
+                        val sealed = sealer.seal(buf, want, VaultCrypto.chunkKey(memberId, fileId, index), last)
                         putChunk(fileId, index, url, sealed, onWaiting)
                         index++
                         onProgress(index.toFloat() / chunks)
@@ -171,20 +181,34 @@ class VaultSession(private val api: OmniaApi, private val memberId: String, priv
                 }
                 if (input.read() != -1) throw VaultException("the file got longer while uploading")
             }
-            api.completeVaultFile(fileId)
+            // Not cancellable: a Cancel landing here waits for Omnia's answer instead of leaving it unknown whether
+            // the file was added (security review 9, L1b). The batch is then reported as cancelled, and the list,
+            // refreshed afterwards, shows the file if it was added.
+            withContext(NonCancellable) { api.completeVaultFile(fileId) }
             finished = true
             pending.remove(fileId)
         } finally {
-            if (!finished) withContext(NonCancellable) {
-                try {
-                    api.abandonVaultFile(fileId)
-                    pending.remove(fileId)
-                } catch (e: OmniaApi.HttpException) {
-                    // Nothing to remove (e.g. 404): forget it. Signed out or busy: keep it for the next cleanup.
-                    if (e.status in 400..499 && e.status != 401 && e.status != 429) pending.remove(fileId)
-                    Timber.w("Vault upload: couldn't remove the unfinished file: %s", e.message)
-                } catch (e: IOException) {
-                    Timber.w("Vault upload: couldn't remove the unfinished file yet: %s", e.message)
+            buf.fill(0)
+            if (!finished) {
+                // A failed or cancelled file ends the whole batch, so the key isn't needed any more: wipe it now,
+                // before the removal request below, which can itself wait up to 20 s on a bad link (security review 9, M1).
+                key.fill(0)
+                Timber.d("Vault upload: key copy wiped (file not finished)")
+            }
+            if (refused) {
+                pending.remove(fileId)
+            } else if (!finished) {
+                withContext(NonCancellable) {
+                    try {
+                        api.abandonVaultFile(fileId)
+                        pending.remove(fileId)
+                    } catch (e: OmniaApi.HttpException) {
+                        // Nothing to remove (e.g. 404): forget it. Signed out or busy: keep it for the next cleanup.
+                        if (e.status in 400..499 && e.status != 401 && e.status != 429) pending.remove(fileId)
+                        Timber.w("Vault upload: couldn't remove the unfinished file (%s)", logReason(e))
+                    } catch (e: IOException) {
+                        Timber.w("Vault upload: couldn't remove the unfinished file yet (%s)", logReason(e))
+                    }
                 }
             }
         }
@@ -202,7 +226,7 @@ class VaultSession(private val api: OmniaApi, private val memberId: String, priv
                 throw e
             } catch (e: IOException) {
                 if (++attempt >= PUT_TRIES) throw e
-                Timber.w("Vault upload: chunk %d failed (%s), retrying", index, e.message)
+                Timber.w("Vault upload: chunk %d failed (%s), retrying", index, logReason(e))
                 delay(attempt * RETRY_DELAY_MS)
                 url = whenNotBusy(onWaiting) { api.uploadUrls(fileId, index, 1) }.firstOrNull() ?: throw e
             }
@@ -275,4 +299,13 @@ internal suspend fun <T> retryWhileBusy(
         wait *= 2
     }
     return block().also { if (waited) onWaiting(false) }
+}
+
+/**
+ * What to log about an upload error: the HTTP status, or only the error's type. Never its message, which for file and
+ * network errors can carry a file's address (folder and name) or a storage link (security review 9, L4).
+ */
+internal fun logReason(e: Throwable): String = when (e) {
+    is OmniaApi.HttpException -> "HTTP ${e.status}${e.code?.let { " $it" }.orEmpty()}"
+    else -> e.javaClass.simpleName
 }
