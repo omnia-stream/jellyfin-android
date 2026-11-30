@@ -31,10 +31,10 @@ Every file Omnia added, changed or removed compared with upstream's `master`, an
 |---|---|---|
 | `app/build.gradle.kts` | changed | 2026-11-29 |
 | `app/src/debug/res/values/strings_donottranslate.xml` | changed | 2026-11-29 |
-| `app/src/main/AndroidManifest.xml` | changed | 2026-11-29 |
+| `app/src/main/AndroidManifest.xml` | changed | 2026-11-30 |
 | `app/src/main/assets/omnia-fonts/IBMPlexMono-OFL.txt` | added | 2026-11-29 |
 | `app/src/main/assets/omnia-fonts/SourceSerif4-OFL.txt` | added | 2026-11-29 |
-| `app/src/main/java/com/omniastream/OmniaServices.kt` | added | 2026-11-29 |
+| `app/src/main/java/com/omniastream/OmniaServices.kt` | added | 2026-11-30 |
 | `app/src/main/java/com/omniastream/api/OmniaApi.kt` | added | 2026-11-29 |
 | `app/src/main/java/com/omniastream/auth/OmniaSignIn.kt` | added | 2026-11-29 |
 | `app/src/main/java/com/omniastream/auth/TokenStore.kt` | added | 2026-11-29 |
@@ -42,12 +42,14 @@ Every file Omnia added, changed or removed compared with upstream's `master`, an
 | `app/src/main/java/com/omniastream/ui/OmniaAbout.kt` | added | 2026-11-29 |
 | `app/src/main/java/com/omniastream/ui/OmniaSignInScreen.kt` | added | 2026-11-29 |
 | `app/src/main/java/com/omniastream/ui/OmniaTheme.kt` | added | 2026-11-29 |
-| `app/src/main/java/com/omniastream/vault/VaultActivity.kt` | added | 2026-11-29 |
+| `app/src/main/java/com/omniastream/vault/VaultActivity.kt` | added | 2026-11-30 |
 | `app/src/main/java/com/omniastream/vault/VaultCrypto.kt` | added | 2026-11-29 |
 | `app/src/main/java/com/omniastream/vault/VaultJson.kt` | added | 2026-11-29 |
-| `app/src/main/java/com/omniastream/vault/VaultModel.kt` | added | 2026-11-29 |
-| `app/src/main/java/com/omniastream/vault/VaultScreen.kt` | added | 2026-11-29 |
-| `app/src/main/java/com/omniastream/vault/VaultSession.kt` | added | 2026-11-29 |
+| `app/src/main/java/com/omniastream/vault/VaultModel.kt` | added | 2026-11-30 |
+| `app/src/main/java/com/omniastream/vault/VaultScreen.kt` | added | 2026-11-30 |
+| `app/src/main/java/com/omniastream/vault/VaultSession.kt` | added | 2026-11-30 |
+| `app/src/main/java/com/omniastream/vault/VaultUploadRunner.kt` | added | 2026-11-30 |
+| `app/src/main/java/com/omniastream/vault/VaultUploads.kt` | added | 2026-11-30 |
 | `app/src/main/java/org/jellyfin/mobile/app/ApiClientController.kt` | changed | 2026-11-29 |
 | `app/src/main/java/org/jellyfin/mobile/settings/SettingsFragment.kt` | changed | 2026-11-29 |
 | `app/src/main/java/org/jellyfin/mobile/ui/screens/connect/ConnectScreen.kt` | changed | 2026-11-29 |
@@ -75,12 +77,15 @@ Every file Omnia added, changed or removed compared with upstream's `master`, an
 | `app/src/main/res/mipmap-xxxhdpi/ic_launcher_round.png` | removed | 2026-11-29 |
 | `app/src/main/res/values/colors.xml` | changed | 2026-11-29 |
 | `app/src/main/res/values/omnia_colors.xml` | added | 2026-11-29 |
-| `app/src/main/res/values/omnia_strings.xml` | added | 2026-11-29 |
+| `app/src/main/res/values/omnia_strings.xml` | added | 2026-11-30 |
 | `app/src/main/res/values/strings_donottranslate.xml` | changed | 2026-11-29 |
 | `app/src/main/res/values/styles.xml` | changed | 2026-11-29 |
+| `app/src/main/res/xml/backup_content.xml` | changed | 2026-11-30 |
+| `app/src/main/res/xml/data_extraction_rules.xml` | added | 2026-11-30 |
 | `app/src/main/res/xml/omnia_vault_files.xml` | added | 2026-11-29 |
 | `app/src/test/java/com/omniastream/vault/RetryWhileBusyTest.kt` | added | 2026-11-29 |
 | `app/src/test/java/com/omniastream/vault/VaultCryptoTest.kt` | added | 2026-11-29 |
+| `app/src/test/java/com/omniastream/vault/VaultUploadsTest.kt` | added | 2026-11-30 |
 | `app/src/test/resources/omnia/vault-vectors.json` | added | 2026-11-29 |
 | `gradle/libs.versions.toml` | changed | 2026-11-29 |
 <!-- changes:end -->
