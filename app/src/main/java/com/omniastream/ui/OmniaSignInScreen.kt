@@ -77,6 +77,9 @@ fun OmniaSignInScreen(
 ) {
     val state by signIn.state.collectAsState()
 
+    // Still signed in to Omnia (no server yet, or the app restarted): pick that up instead of offering "Sign in" again.
+    LaunchedEffect(Unit) { signIn.resume() }
+
     LaunchedEffect(state) {
         (state as? State.Done)?.let {
             onDone(it.result)

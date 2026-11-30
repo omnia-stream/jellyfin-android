@@ -6,6 +6,7 @@
 package com.omniastream.auth
 
 import com.omniastream.api.OmniaApi
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -39,6 +40,8 @@ class OmniaSignIn(
      * Runs on a background thread; throw to report the server as unreachable.
      */
     private val finish: (suspend (serverAddress: String, quickConnectSecret: String) -> Result)? = null,
+    /** Where the sign-in runs (the main thread in the app; tests pass their own). */
+    dispatcher: CoroutineDispatcher = Dispatchers.Main.immediate,
 ) {
     sealed class State {
         object Idle : State()
@@ -58,13 +61,25 @@ class OmniaSignIn(
     val state: StateFlow<State> get() = _state
 
     // Lives with the app process, not the screen, so turning the phone doesn't restart the sign-in.
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private val scope = CoroutineScope(SupervisorJob() + dispatcher)
     private var job: Job? = null
 
     /** Starts (or restarts after a failure) the sign-in; does nothing while one is running. */
     fun start() {
         if (job?.isActive == true) return
         job = scope.launch { run() }
+    }
+
+    /**
+     * On opening the sign-in screen: if this device is still signed in to Omnia (say the member has no server yet, or
+     * the app was restarted), carry on with that sign-in instead of showing "Sign in" again. Never shows a new code by
+     * itself: with no saved token, or one the website has revoked, the screen stays at the start.
+     */
+    fun resume() {
+        if (job?.isActive == true || _state.value != State.Idle) return
+        job = scope.launch {
+            if (kotlinx.coroutines.withContext(Dispatchers.IO) { tokens.token() } != null) run(mayPair = false)
+        }
     }
 
     /** Stops a sign-in in progress and returns to the start. */
@@ -74,15 +89,22 @@ class OmniaSignIn(
         _state.value = State.Idle
     }
 
-    private suspend fun run() {
+    private suspend fun run(mayPair: Boolean = true) {
         _state.value = State.Starting
         try {
-            if (kotlinx.coroutines.withContext(Dispatchers.IO) { tokens.token() } == null && !pair()) return
+            if (kotlinx.coroutines.withContext(Dispatchers.IO) { tokens.token() } == null && (!mayPair || !pair())) {
+                if (!mayPair) _state.value = State.Idle
+                return
+            }
             val me = try {
                 omnia.me()
             } catch (e: OmniaApi.HttpException) {
                 if (e.status != 401) throw e
                 kotlinx.coroutines.withContext(Dispatchers.IO) { tokens.clear() } // revoked on the website or lapsed: sign in again
+                if (!mayPair) {
+                    _state.value = State.Idle // resuming: wait for the member to press Sign in
+                    return
+                }
                 if (!pair()) return
                 omnia.me()
             }
