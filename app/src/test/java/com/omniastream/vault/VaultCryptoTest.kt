@@ -1,3 +1,8 @@
+/*
+ * Omnia additions.
+ * Copyright (C) 2026 Omnia Stream, LLC
+ * GPL-2.0-or-later. See the licence file at the root of this repository.
+ */
 package com.omniastream.vault
 
 import io.kotest.assertions.throwables.shouldThrow

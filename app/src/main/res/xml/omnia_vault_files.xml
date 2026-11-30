@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Omnia addition. Copyright (C) 2026 Omnia Stream, LLC. GPL-2.0-or-later (see the licence file at the root of this repository). -->
 <!-- Omnia Vault: opened files live only in the app's private cache (deleted when the Vault locks). -->
 <paths>
     <cache-path name="vault" path="vault-opened/" />
