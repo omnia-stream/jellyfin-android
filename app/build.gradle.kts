@@ -70,6 +70,8 @@ android {
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             signingConfig = signingConfigs.findByName("release")
             buildConfigField("String", "OMNIA_URL", "\"https://omniastream.com\"")
+            // Never in a release build: the Vault always blocks screenshots there.
+            buildConfigField("boolean", "OMNIA_STORE_SCREENSHOTS", "false")
         }
 
         getByName("debug") {
@@ -78,6 +80,10 @@ android {
             // Stage A by default (the emulator reaches the PC's localhost as 10.0.2.2); override with -Pomnia.url=...
             val omniaUrl = findProperty("omnia.url")?.toString() ?: "http://10.0.2.2:5173"
             buildConfigField("String", "OMNIA_URL", "\"$omniaUrl\"")
+            // Debug only, off unless asked for: -Pomnia.storeScreenshots=true lets the Vault be screenshotted, for store
+            // screenshots taken with sample data on a test account (docs/copy/play-listing-draft.md in Omnia, D-062).
+            val storeScreenshots = findProperty("omnia.storeScreenshots")?.toString() == "true"
+            buildConfigField("boolean", "OMNIA_STORE_SCREENSHOTS", storeScreenshots.toString())
         }
     }
 

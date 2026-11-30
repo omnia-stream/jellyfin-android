@@ -52,6 +52,16 @@ class VaultPrivacyRulesTest : FunSpec({
         manifest shouldContain """android:dataExtractionRules="@xml/data_extraction_rules""""
     }
 
+    test("the Vault blocks screenshots except in a debug build made for store screenshots") {
+        val gradle = File("build.gradle.kts").readText()
+        val release = gradle.substringAfter("getByName(\"release\")").substringBefore("getByName(\"debug\")")
+        release shouldContain """buildConfigField("boolean", "OMNIA_STORE_SCREENSHOTS", "false")"""
+        val activity = File("src/main/java/com/omniastream/vault/VaultActivity.kt").readText()
+        activity shouldContain "if (!(BuildConfig.DEBUG && BuildConfig.OMNIA_STORE_SCREENSHOTS))"
+        // Off by default, also in the debug build these tests run against.
+        org.jellyfin.mobile.BuildConfig.OMNIA_STORE_SCREENSHOTS shouldBe false
+    }
+
     test("P1: the passphrase or recovery code is never kept in saved screen state") {
         val screen = File("src/main/java/com/omniastream/vault/VaultScreen.kt").readText()
         screen shouldContain "var secret by remember {"

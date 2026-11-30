@@ -25,6 +25,7 @@ import com.omniastream.OmniaServices
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.jellyfin.mobile.BuildConfig
 import org.jellyfin.mobile.R
 import java.io.File
 import java.io.IOException
@@ -119,7 +120,11 @@ class VaultActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE)
+        // Keeps the Vault out of screenshots, screen recordings and the recent-apps preview. The only exception is a
+        // debug build made with -Pomnia.storeScreenshots=true, for store screenshots with sample data.
+        if (!(BuildConfig.DEBUG && BuildConfig.OMNIA_STORE_SCREENSHOTS)) {
+            window.setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE)
+        }
         val tokens = OmniaServices.tokens(this)
         val memberId = tokens.memberId
         if (tokens.token() == null || memberId == null) {
