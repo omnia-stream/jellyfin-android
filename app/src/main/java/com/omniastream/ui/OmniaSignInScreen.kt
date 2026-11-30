@@ -73,6 +73,7 @@ fun OmniaSignInScreen(
     onDone: (OmniaSignIn.Result) -> Unit,
     onConnectByAddress: () -> Unit,
     onOpenVault: () -> Unit,
+    onSignOut: () -> Unit,
 ) {
     val state by signIn.state.collectAsState()
 
@@ -108,8 +109,13 @@ fun OmniaSignInScreen(
                     is State.ShowCode -> ShowCode(s, linkHost, onCancel = signIn::reset)
                     State.ConnectingServer, is State.Done -> Busy(stringResource(R.string.omnia_connecting_server))
                     // Signed in to Omnia but no usable server: the Vault still works (D-011: downloads stay allowed while paused).
-                    State.NoServer -> Problem(stringResource(R.string.omnia_no_server), signIn::start, onOpenVault)
-                    is State.Failed -> Problem(stringResource(reasonText(s.reason)), signIn::start, onOpenVault.takeIf { s.reason == Reason.PAUSED })
+                    State.NoServer -> Problem(stringResource(R.string.omnia_no_server), signIn::start, onOpenVault, onSignOut)
+                    is State.Failed -> Problem(
+                        stringResource(reasonText(s.reason)),
+                        signIn::start,
+                        onOpenVault.takeIf { s.reason == Reason.PAUSED },
+                        onSignOut.takeIf { s.reason == Reason.PAUSED },
+                    )
                 }
             }
         }
@@ -169,7 +175,7 @@ private fun Busy(text: String) {
 }
 
 @Composable
-private fun Problem(text: String, onRetry: () -> Unit, onOpenVault: (() -> Unit)? = null) {
+private fun Problem(text: String, onRetry: () -> Unit, onOpenVault: (() -> Unit)? = null, onSignOut: (() -> Unit)? = null) {
     Text(text, style = body, textAlign = TextAlign.Center, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive })
     Spacer(Modifier.height(24.dp))
     OutlinedButton(
@@ -182,6 +188,13 @@ private fun Problem(text: String, onRetry: () -> Unit, onOpenVault: (() -> Unit)
     if (onOpenVault != null) {
         Spacer(Modifier.height(16.dp))
         PrimaryButton(stringResource(R.string.omnia_open_vault), onOpenVault)
+    }
+    // Signed in to Omnia without a usable server: the only place to sign out (Settings needs the server's interface).
+    if (onSignOut != null) {
+        Spacer(Modifier.height(8.dp))
+        TextButton(onClick = onSignOut) {
+            Text(stringResource(R.string.omnia_settings_sign_out).uppercase(), style = label.copy(color = OmniaColors.CreamSoft, fontSize = 12.sp))
+        }
     }
 }
 

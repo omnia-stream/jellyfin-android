@@ -12,7 +12,7 @@ here.
 
 - **Sign in with Omnia**: the app shows a short code; the member approves it on omniastream.com, and the app signs in
   to the member's own server by Jellyfin's Quick Connect. No server address or password to type. "Connect to a server
-  by address" is kept. Code: `app/src/main/java/com/omniastream/`.
+  by address" is kept. Members signed in without a usable server can sign out on that screen. Code: `app/src/main/java/com/omniastream/`.
 - **Omnia Vault**: unlock with the member's passphrase or recovery code, list, open, save and add files. Everything is
   opened and sealed on the phone; Omnia's servers only ever receive sealed data and sizes (format below). Files the
   member adds keep uploading in the background (a user-initiated data transfer job on Android 14+, a `dataSync`

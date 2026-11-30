@@ -73,6 +73,12 @@ object VaultUploads {
                 _state.value = State.Done(id, problem)
                 if (problem != null && !screenVisible) VaultUploadNotifications.failed(app)
             }
+            if (problem == VaultModel.Problem.SIGNED_OUT) {
+                // This phone's sign-in was revoked (e.g. from the website) mid-upload: it can't remove the unfinished
+                // file any more, so forget the ids; Omnia removes the file itself after 48 hours (D-052).
+                pending.clear()
+                return@launch
+            }
             // An unfinished file whose removal failed just now (e.g. offline): try again while we're here.
             cleanUpNow(pending, delete = session::abandon)
         }

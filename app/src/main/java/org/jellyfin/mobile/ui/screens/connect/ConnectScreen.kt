@@ -49,8 +49,9 @@ fun ConnectScreen(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     if (!byAddress) {
+        val omniaSignIn = remember { OmniaServices.signIn(context, jellyfin) }
         OmniaSignInScreen(
-            signIn = remember { OmniaServices.signIn(context, jellyfin) },
+            signIn = omniaSignIn,
             linkHost = OmniaServices.linkHost,
             onDone = { result ->
                 WebLogin.set(result)
@@ -59,6 +60,12 @@ fun ConnectScreen(
             },
             onConnectByAddress = { byAddress = true },
             onOpenVault = { context.startActivity(android.content.Intent(context, com.omniastream.vault.VaultActivity::class.java)) },
+            onSignOut = {
+                scope.launch {
+                    OmniaServices.signOut(context) // stops Vault uploads and removes unfinished ones first
+                    omniaSignIn.reset()
+                }
+            },
         )
         return
     }
