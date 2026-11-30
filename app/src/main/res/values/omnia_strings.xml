@@ -52,6 +52,7 @@
     <string name="omnia_vault_adding_note" translatable="false">Sealed on this phone before it\'s sent. Keep the Vault open until it\'s done.</string>
     <string name="omnia_vault_upload_no_room" translatable="false">Your account can\'t store this file right now. You can check your account on the Omnia website.</string>
     <string name="omnia_vault_upload_too_large" translatable="false">That file is too large for the Vault (20 GB at most).</string>
+    <string name="omnia_vault_upload_waiting" translatable="false">Omnia is busy. Waiting a moment, then carrying on by itself.</string>
     <string name="omnia_vault_upload_busy" translatable="false">Too many files at once. Wait a few minutes and try again.</string>
     <string name="omnia_vault_upload_failed" translatable="false">The file couldn\'t be added. Nothing was saved. Try again.</string>
     <string name="omnia_vault_upload_unreadable" translatable="false">Some files couldn\'t be read and were skipped.</string>

@@ -37,7 +37,7 @@ class VaultModel private constructor(private val session: VaultSession) {
     enum class Problem { WRONG_SECRET, OFFLINE, SIGNED_OUT, DAMAGED, NO_CREDIT, TOO_LARGE, BUSY, UPLOAD_FAILED }
 
     /** File `number` of `total` being added, and how far along it is (0..1). */
-    data class Upload(val name: String, val number: Int, val total: Int, val progress: Float)
+    data class Upload(val name: String, val number: Int, val total: Int, val progress: Float, val waiting: Boolean = false)
 
     private var uploadJob: Job? = null
 
@@ -118,7 +118,10 @@ class VaultModel private constructor(private val session: VaultSession) {
                 val upload = Upload(src.name, i + 1, sources.size, 0f)
                 update { it.copy(uploading = upload, error = null) }
                 problem = try {
-                    session.upload(src) { p -> update { it.copy(uploading = upload.copy(progress = p)) } }
+                    session.upload(
+                        src,
+                        onWaiting = { w -> update { s -> s.copy(uploading = s.uploading?.copy(waiting = w)) } },
+                    ) { p -> update { s -> s.copy(uploading = s.uploading?.copy(progress = p) ?: upload.copy(progress = p)) } }
                     null
                 } catch (e: CancellationException) {
                     throw e

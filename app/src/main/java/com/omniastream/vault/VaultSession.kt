@@ -123,7 +123,7 @@ class VaultSession(private val api: OmniaApi, private val memberId: String, priv
      * One chunk (8 MiB) is in memory at a time. If anything fails or the upload is cancelled, the unfinished file is
      * removed again, so nothing half-uploaded stays in the Vault.
      */
-    suspend fun upload(src: UploadSource, onProgress: (Float) -> Unit): Unit = withContext(Dispatchers.IO) {
+    suspend fun upload(src: UploadSource, onWaiting: (Boolean) -> Unit = {}, onProgress: (Float) -> Unit): Unit = withContext(Dispatchers.IO) {
         // A copy, so locking the Vault (which wipes the key) can't change the key halfway through a file.
         val k = key?.copyOf() ?: throw VaultException("locked")
         try {
@@ -132,7 +132,7 @@ class VaultSession(private val api: OmniaApi, private val memberId: String, priv
             val fileId = VaultCrypto.newFileId()
             val chunks = VaultCrypto.chunkCount(src.size)
             val info = VaultCrypto.encryptInfo(k, VaultCrypto.FileInfo(src.name.take(MAX_NAME_CHARS), src.type, src.size), fileId)
-            api.startVaultFile(fileId, info, chunks, VaultCrypto.sealedBytes(src.size))
+            whenNotBusy(onWaiting) { api.startVaultFile(fileId, info, chunks, VaultCrypto.sealedBytes(src.size)) }
             var finished = false
             try {
                 val input = src.open() ?: throw IOException("can't read the file")
@@ -140,13 +140,13 @@ class VaultSession(private val api: OmniaApi, private val memberId: String, priv
                     val buf = ByteArray(VaultCrypto.CHUNK_BYTES)
                     var index = 0
                     while (index < chunks) {
-                        val urls = api.uploadUrls(fileId, index, minOf(UPLOAD_BATCH, chunks - index))
+                        val urls = whenNotBusy(onWaiting) { api.uploadUrls(fileId, index, minOf(UPLOAD_BATCH, chunks - index)) }
                         for (url in urls) {
                             val want = VaultCrypto.sealedChunkBytes(src.size, index) - VaultCrypto.SEAL_OVERHEAD
                             if (readFully(input, buf, want) != want) throw VaultException("the file got shorter while uploading")
                             val last = index == chunks - 1
                             val sealed = VaultCrypto.encryptChunk(k, buf.copyOf(want), VaultCrypto.chunkKey(memberId, fileId, index), last)
-                            putChunk(fileId, index, url, sealed)
+                            putChunk(fileId, index, url, sealed, onWaiting)
                             index++
                             onProgress(index.toFloat() / chunks)
                         }
@@ -170,7 +170,7 @@ class VaultSession(private val api: OmniaApi, private val memberId: String, priv
     }
 
     /** One chunk, with up to 3 tries; a retry gets a fresh link (links last 15 minutes). */
-    private suspend fun putChunk(fileId: String, index: Int, firstUrl: String, sealed: ByteArray) {
+    private suspend fun putChunk(fileId: String, index: Int, firstUrl: String, sealed: ByteArray, onWaiting: (Boolean) -> Unit) {
         var url = firstUrl
         var attempt = 0
         while (true) {
@@ -183,10 +183,18 @@ class VaultSession(private val api: OmniaApi, private val memberId: String, priv
                 if (++attempt >= PUT_TRIES) throw e
                 Timber.w("Vault upload: chunk %d failed (%s), retrying", index, e.message)
                 delay(attempt * RETRY_DELAY_MS)
-                url = api.uploadUrls(fileId, index, 1).firstOrNull() ?: throw e
+                url = whenNotBusy(onWaiting) { api.uploadUrls(fileId, index, 1) }.firstOrNull() ?: throw e
             }
         }
     }
+
+    /**
+     * Omnia limits how fast an account can start files and ask for links (429, D-050). Waits and tries again (after
+     * 30 s, 60 s and 120 s) before giving up; the screen then says to wait a few minutes. Files go one at a time, so the
+     * app never has more than one unfinished upload.
+     */
+    private suspend fun <T> whenNotBusy(onWaiting: (Boolean) -> Unit, block: suspend () -> T): T =
+        retryWhileBusy(BUSY_TRIES, BUSY_FIRST_WAIT_MS, { delay(it) }, onWaiting, block)
 
     private fun readFully(input: InputStream, buf: ByteArray, want: Int): Int {
         var got = 0
@@ -215,5 +223,35 @@ class VaultSession(private val api: OmniaApi, private val memberId: String, priv
         private const val PUT_TRIES = 3
         private const val RETRY_DELAY_MS = 2_000L
         private const val MAX_NAME_CHARS = 255
+        private const val BUSY_TRIES = 4
+        private const val BUSY_FIRST_WAIT_MS = 30_000L
     }
+}
+
+/**
+ * Runs [block]; while Omnia answers 429 (too many at once), waits [firstWaitMs], then twice as long each time, up to
+ * [tries] attempts in all. [onWaiting] is told when a wait starts (true) and when a later attempt gets through (false).
+ */
+internal suspend fun <T> retryWhileBusy(
+    tries: Int,
+    firstWaitMs: Long,
+    sleep: suspend (Long) -> Unit,
+    onWaiting: (Boolean) -> Unit,
+    block: suspend () -> T,
+): T {
+    var wait = firstWaitMs
+    var waited = false
+    repeat(tries - 1) {
+        try {
+            return block().also { if (waited) onWaiting(false) }
+        } catch (e: OmniaApi.HttpException) {
+            if (e.status != 429) throw e
+            Timber.w("Vault upload: Omnia says too many at once, waiting %d s", wait / 1000)
+        }
+        waited = true
+        onWaiting(true)
+        sleep(wait)
+        wait *= 2
+    }
+    return block().also { if (waited) onWaiting(false) }
 }

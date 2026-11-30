@@ -186,7 +186,7 @@ private fun FileList(s: VaultModel.State.Files, model: VaultModel, onOpen: (File
             Spacer(Modifier.height(8.dp))
             LinearProgressIndicator(progress = up.progress, color = OmniaColors.Gold, backgroundColor = OmniaColors.Line, modifier = Modifier.fillMaxWidth())
             Spacer(Modifier.height(4.dp))
-            Text(stringResource(R.string.omnia_vault_adding_note), style = small)
+            Text(stringResource(if (up.waiting) R.string.omnia_vault_upload_waiting else R.string.omnia_vault_adding_note), style = small)
         }
     } else if (s.opening == null) {
         GoldButton(stringResource(R.string.omnia_vault_add), onAdd)
