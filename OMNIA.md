@@ -14,7 +14,12 @@ here.
   to the member's own server by Jellyfin's Quick Connect. No server address or password to type. "Connect to a server
   by address" is kept. Code: `app/src/main/java/com/omniastream/`.
 - **Omnia Vault**: unlock with the member's passphrase or recovery code, list, open, save and add files. Everything is
-  opened and sealed on the phone; Omnia's servers only ever receive sealed data and sizes (format below).
+  opened and sealed on the phone; Omnia's servers only ever receive sealed data and sizes (format below). Files the
+  member adds keep uploading in the background (a user-initiated data transfer job on Android 14+, a `dataSync`
+  foreground service on Android 8-13), with a notification that shows no file names. The Vault key stays in memory
+  only and is wiped when the uploads end, or when the member presses Lock or Cancel, or signs out.
+- **Backups**: the member server's web sign-in (`app_webview`) is no longer included in Android backups, and
+  `data_extraction_rules.xml` applies the same rules to Android 12+ backups and phone-to-phone transfers.
 - **Look**: Omnia's name, icon, colours and fonts.
 
 ### Files changed from upstream

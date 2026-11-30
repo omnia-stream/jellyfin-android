@@ -49,12 +49,19 @@
     <string name="omnia_vault_damaged" translatable="false">This file couldn\'t be opened. It may be damaged or incomplete.</string>
     <string name="omnia_vault_add" translatable="false">Add files</string>
     <string name="omnia_vault_adding" translatable="false">Adding %1$d of %2$d: %3$s</string>
-    <string name="omnia_vault_adding_note" translatable="false">Sealed on this phone before it\'s sent. Keep the Vault open until it\'s done.</string>
+    <string name="omnia_vault_adding_note" translatable="false">Sealed on this phone before it\'s sent. You can leave the app while it\'s added. Lock stops it.</string>
     <string name="omnia_vault_upload_no_room" translatable="false">Your account can\'t store this file right now. You can check your account on the Omnia website.</string>
     <string name="omnia_vault_upload_too_large" translatable="false">That file is too large for the Vault (20 GB at most).</string>
     <string name="omnia_vault_upload_waiting" translatable="false">Omnia is busy. Waiting a moment, then carrying on by itself.</string>
     <string name="omnia_vault_upload_busy" translatable="false">Too many files at once. Wait a few minutes and try again.</string>
     <string name="omnia_vault_upload_failed" translatable="false">The file couldn\'t be added. Nothing was saved. Try again.</string>
+    <string name="omnia_vault_upload_channel" translatable="false">Adding files to the Vault</string>
+    <string name="omnia_vault_upload_notice" translatable="false">Adding %1$d of %2$d to your Vault</string>
+    <string name="omnia_vault_upload_notice_starting" translatable="false">Adding files to your Vault</string>
+    <string name="omnia_vault_upload_notice_failed" translatable="false">Some files weren\'t added to your Vault. Open the Vault to see why.</string>
+    <string name="omnia_vault_upload_cancel" translatable="false">Cancel</string>
+    <string name="omnia_vault_upload_background" translatable="false">Still adding files in the background (%1$d of %2$d).</string>
+    <string name="omnia_vault_upload_stop" translatable="false">Stop adding files</string>
     <string name="omnia_vault_upload_unreadable" translatable="false">Some files couldn\'t be read and were skipped.</string>
     <string name="omnia_vault_share_target" translatable="false">Omnia Vault</string>
     <plurals name="omnia_vault_shared_offer" translatable="false">

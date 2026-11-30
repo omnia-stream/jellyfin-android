@@ -74,6 +74,7 @@ fun VaultScreen(
     onOpen: (File, String) -> Unit,
     onSave: (File, String) -> Unit,
     onAdd: () -> Unit,
+    onAddShared: () -> Unit,
     onClose: () -> Unit,
 ) {
     val state by model.state.collectAsState()
@@ -91,7 +92,7 @@ fun VaultScreen(
                 VaultModel.State.Loading -> Centered { CircularProgressIndicator(color = OmniaColors.Gold) }
                 VaultModel.State.NoVault -> Centered { Text(stringResource(R.string.omnia_vault_none), style = body, textAlign = TextAlign.Center) }
                 is VaultModel.State.Locked -> Locked(s, model::unlock)
-                is VaultModel.State.Files -> FileList(s, model, onOpen, onSave, onAdd)
+                is VaultModel.State.Files -> FileList(s, model, onOpen, onSave, onAdd, onAddShared)
                 is VaultModel.State.Failed -> Centered {
                     Text(stringResource(problemText(s.problem)), style = body, textAlign = TextAlign.Center)
                     Spacer(Modifier.height(16.dp))
@@ -151,13 +152,33 @@ private fun Locked(s: VaultModel.State.Locked, onUnlock: (String, Boolean) -> Un
                 )
             }
         }
+        val uploads by VaultUploads.state.collectAsState()
+        val running = uploads as? VaultUploads.State.Running
+        if (running != null) {
+            Spacer(Modifier.height(16.dp))
+            Text(
+                stringResource(R.string.omnia_vault_upload_background, running.upload.number, running.upload.total),
+                style = small,
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+            )
+            TextButton(onClick = { VaultUploads.cancel() }) {
+                Text(stringResource(R.string.omnia_vault_upload_stop).uppercase(), style = label.copy(color = OmniaColors.Gold))
+            }
+        }
         Spacer(Modifier.height(16.dp))
         Text(stringResource(R.string.omnia_vault_private_note), style = small)
     }
 }
 
 @Composable
-private fun FileList(s: VaultModel.State.Files, model: VaultModel, onOpen: (File, String) -> Unit, onSave: (File, String) -> Unit, onAdd: () -> Unit) {
+private fun FileList(
+    s: VaultModel.State.Files,
+    model: VaultModel,
+    onOpen: (File, String) -> Unit,
+    onSave: (File, String) -> Unit,
+    onAdd: () -> Unit,
+    onAddShared: () -> Unit,
+) {
     val context = LocalContext.current
     val up = s.uploading
     val shared by model.shared.collectAsState()
@@ -167,7 +188,7 @@ private fun FileList(s: VaultModel.State.Files, model: VaultModel, onOpen: (File
             for (src in shared.take(3)) Text(src.name, style = small, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (shared.size > 3) Text("…", style = small)
             Spacer(Modifier.height(8.dp))
-            GoldButton(stringResource(R.string.omnia_vault_shared_add), model::addShared)
+            GoldButton(stringResource(R.string.omnia_vault_shared_add), onAddShared)
             TextButton(onClick = model::skipShared, modifier = Modifier.fillMaxWidth()) {
                 Text(stringResource(R.string.omnia_vault_shared_skip).uppercase(), style = label.copy(color = OmniaColors.CreamSoft))
             }

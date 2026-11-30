@@ -5,8 +5,10 @@
  */
 package com.omniastream.vault
 
+import android.Manifest
 import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.provider.OpenableColumns
 import android.os.Bundle
@@ -16,6 +18,7 @@ import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import androidx.lifecycle.lifecycleScope
 import com.omniastream.OmniaServices
@@ -29,7 +32,8 @@ import java.io.IOException
 /**
  * Omnia Vault on the phone (D-003, D-048, D-050): unlock with the passphrase or recovery code, list, open and save
  * files, and add files (sealed on the phone before they leave it). The screen is kept out of screenshots and the recent-apps
- * preview, and the Vault locks itself 5 minutes after the app leaves the screen.
+ * preview, and the Vault locks itself 5 minutes after the app leaves the screen. Files being added carry on in the
+ * background ([VaultUploads]) until they are done, or the member presses Lock or Cancel.
  */
 class VaultActivity : ComponentActivity() {
     private lateinit var model: VaultModel
@@ -58,7 +62,20 @@ class VaultActivity : ComponentActivity() {
         lifecycleScope.launch {
             val sources = withContext(Dispatchers.IO) { uris.mapNotNull(::uploadSource) }
             if (sources.size < uris.size) Toast.makeText(this@VaultActivity, R.string.omnia_vault_upload_unreadable, Toast.LENGTH_LONG).show()
-            model.upload(sources)
+            if (sources.isNotEmpty()) startUpload { model.upload(this@VaultActivity, sources) }
+        }
+    }
+
+    // Android 13+: asked when the member first adds files, so the progress notification can show. The upload starts
+    // either way; without the permission it still runs, just without a visible notification.
+    private val notificationPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
+
+    private fun startUpload(start: () -> Unit) {
+        start()
+        if (android.os.Build.VERSION.SDK_INT >= 33 && VaultUploads.running &&
+            ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
     }
 
@@ -109,7 +126,10 @@ class VaultActivity : ComponentActivity() {
             finish()
             return
         }
-        model = VaultModel.get(VaultSession(OmniaServices.api(this), memberId, cacheDir))
+        val api = OmniaServices.api(this)
+        model = VaultModel.get(VaultSession(api, memberId, cacheDir))
+        // Remove any upload an earlier run couldn't finish (the app was closed or killed while adding files).
+        VaultUploads.cleanUp(this, api)
         setContent {
             VaultScreen(
                 model = model,
@@ -119,6 +139,7 @@ class VaultActivity : ComponentActivity() {
                     saveLauncher.launch(name)
                 },
                 onAdd = { addLauncher.launch(arrayOf("*/*")) },
+                onAddShared = { startUpload { model.addShared(this) } },
                 onClose = ::finish,
             )
         }
@@ -160,18 +181,21 @@ class VaultActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
-        if (::model.isInitialized && leftAt != 0L && SystemClock.elapsedRealtime() - leftAt > AUTO_LOCK_MS) model.lock()
+        if (::model.isInitialized && leftAt != 0L && SystemClock.elapsedRealtime() - leftAt > AUTO_LOCK_MS) model.autoLock()
         leftAt = 0L
+        VaultUploads.screenVisible = true
     }
 
     override fun onStop() {
         super.onStop()
         leftAt = SystemClock.elapsedRealtime()
+        VaultUploads.screenVisible = false
     }
 
     override fun onDestroy() {
         super.onDestroy()
-        if (isFinishing && ::model.isInitialized) model.lock()
+        // Closing the Vault locks it; files being added carry on in the background.
+        if (isFinishing && ::model.isInitialized) model.autoLock()
     }
 
     private fun openFile(file: File, type: String) {

@@ -117,55 +117,76 @@ class VaultSession(private val api: OmniaApi, private val memberId: String, priv
     /** A file the member picked to add: its name, type and exact size, and a way to read it from the start. */
     class UploadSource(val name: String, val type: String, val size: Long, val open: () -> InputStream?)
 
+    /** A copy of the Vault key for a batch of uploads, which wipes it when done (null while locked). */
+    internal fun keyCopy(): ByteArray? = key?.copyOf()
+
+    /** Gives up an unfinished upload (used to clean up uploads the app couldn't finish). */
+    suspend fun abandon(fileId: String) = api.abandonVaultFile(fileId)
+
     /**
-     * Seals and uploads one file (D-050). Zero-knowledge: the name, type and contents are sealed here with the Vault
-     * key; Omnia only receives ciphertext and sizes, and the chunks go straight to storage through short-lived links.
-     * One chunk (8 MiB) is in memory at a time. If anything fails or the upload is cancelled, the unfinished file is
-     * removed again, so nothing half-uploaded stays in the Vault.
+     * Seals and uploads one file (D-050) with [key] (the batch's own copy; locking the screen doesn't change it).
+     * Zero-knowledge: the name, type and contents are sealed here; Omnia only receives ciphertext and sizes, and the
+     * chunks go straight to storage through short-lived links. One chunk (8 MiB) is in memory at a time. If anything
+     * fails or the upload is cancelled, the unfinished file is removed again, so nothing half-uploaded stays in the
+     * Vault. The file id is remembered in [pending] until the file is finished or removed, so an upload cut off by the
+     * app being killed is removed on a later start.
      */
-    suspend fun upload(src: UploadSource, onWaiting: (Boolean) -> Unit = {}, onProgress: (Float) -> Unit): Unit = withContext(Dispatchers.IO) {
-        // A copy, so locking the Vault (which wipes the key) can't change the key halfway through a file.
-        val k = key?.copyOf() ?: throw VaultException("locked")
+    suspend fun upload(
+        src: UploadSource,
+        key: ByteArray,
+        pending: PendingIds,
+        onWaiting: (Boolean) -> Unit = {},
+        onProgress: (Float) -> Unit,
+    ): Unit = withContext(Dispatchers.IO) {
+        val k = key
+        if (src.size < 0) throw VaultException("unknown size")
+        if (src.size > VaultCrypto.MAX_FILE_BYTES) throw UploadTooLarge()
+        val fileId = VaultCrypto.newFileId()
+        val chunks = VaultCrypto.chunkCount(src.size)
+        val info = VaultCrypto.encryptInfo(k, VaultCrypto.FileInfo(src.name.take(MAX_NAME_CHARS), src.type, src.size), fileId)
+        pending.add(fileId)
         try {
-            if (src.size < 0) throw VaultException("unknown size")
-            if (src.size > VaultCrypto.MAX_FILE_BYTES) throw UploadTooLarge()
-            val fileId = VaultCrypto.newFileId()
-            val chunks = VaultCrypto.chunkCount(src.size)
-            val info = VaultCrypto.encryptInfo(k, VaultCrypto.FileInfo(src.name.take(MAX_NAME_CHARS), src.type, src.size), fileId)
             whenNotBusy(onWaiting) { api.startVaultFile(fileId, info, chunks, VaultCrypto.sealedBytes(src.size)) }
-            var finished = false
-            try {
-                val input = src.open() ?: throw IOException("can't read the file")
-                input.use {
-                    val buf = ByteArray(VaultCrypto.CHUNK_BYTES)
-                    var index = 0
-                    while (index < chunks) {
-                        val urls = whenNotBusy(onWaiting) { api.uploadUrls(fileId, index, minOf(UPLOAD_BATCH, chunks - index)) }
-                        for (url in urls) {
-                            val want = VaultCrypto.sealedChunkBytes(src.size, index) - VaultCrypto.SEAL_OVERHEAD
-                            if (readFully(input, buf, want) != want) throw VaultException("the file got shorter while uploading")
-                            val last = index == chunks - 1
-                            val sealed = VaultCrypto.encryptChunk(k, buf.copyOf(want), VaultCrypto.chunkKey(memberId, fileId, index), last)
-                            putChunk(fileId, index, url, sealed, onWaiting)
-                            index++
-                            onProgress(index.toFloat() / chunks)
-                        }
+        } catch (e: OmniaApi.HttpException) {
+            pending.remove(fileId) // Omnia refused it: nothing was created.
+            throw e
+        }
+        var finished = false
+        try {
+            val input = src.open() ?: throw IOException("can't read the file")
+            input.use {
+                val buf = ByteArray(VaultCrypto.CHUNK_BYTES)
+                var index = 0
+                while (index < chunks) {
+                    val urls = whenNotBusy(onWaiting) { api.uploadUrls(fileId, index, minOf(UPLOAD_BATCH, chunks - index)) }
+                    for (url in urls) {
+                        val want = VaultCrypto.sealedChunkBytes(src.size, index) - VaultCrypto.SEAL_OVERHEAD
+                        if (readFully(input, buf, want) != want) throw VaultException("the file got shorter while uploading")
+                        val last = index == chunks - 1
+                        val sealed = VaultCrypto.encryptChunk(k, buf.copyOf(want), VaultCrypto.chunkKey(memberId, fileId, index), last)
+                        putChunk(fileId, index, url, sealed, onWaiting)
+                        index++
+                        onProgress(index.toFloat() / chunks)
                     }
-                    if (input.read() != -1) throw VaultException("the file got longer while uploading")
                 }
-                api.completeVaultFile(fileId)
-                finished = true
-            } finally {
-                if (!finished) withContext(NonCancellable) {
-                    try {
-                        api.abandonVaultFile(fileId)
-                    } catch (e: IOException) {
-                        Timber.w("Vault upload: couldn't remove the unfinished file: %s", e.message)
-                    }
+                if (input.read() != -1) throw VaultException("the file got longer while uploading")
+            }
+            api.completeVaultFile(fileId)
+            finished = true
+            pending.remove(fileId)
+        } finally {
+            if (!finished) withContext(NonCancellable) {
+                try {
+                    api.abandonVaultFile(fileId)
+                    pending.remove(fileId)
+                } catch (e: OmniaApi.HttpException) {
+                    // Nothing to remove (e.g. 404): forget it. Signed out or busy: keep it for the next cleanup.
+                    if (e.status in 400..499 && e.status != 401 && e.status != 429) pending.remove(fileId)
+                    Timber.w("Vault upload: couldn't remove the unfinished file: %s", e.message)
+                } catch (e: IOException) {
+                    Timber.w("Vault upload: couldn't remove the unfinished file yet: %s", e.message)
                 }
             }
-        } finally {
-            k.fill(0)
         }
     }
 

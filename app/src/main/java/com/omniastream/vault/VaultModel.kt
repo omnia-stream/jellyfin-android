@@ -5,12 +5,9 @@
  */
 package com.omniastream.vault
 
+import android.content.Context
 import com.omniastream.api.OmniaApi
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
@@ -39,8 +36,6 @@ class VaultModel private constructor(private val session: VaultSession) {
     /** File `number` of `total` being added, and how far along it is (0..1). */
     data class Upload(val name: String, val number: Int, val total: Int, val progress: Float, val waiting: Boolean = false)
 
-    private var uploadJob: Job? = null
-
     /** Files another app shared into the Vault, waiting for the member to unlock and say "Add" (never added silently). */
     private val _shared = MutableStateFlow<List<VaultSession.UploadSource>>(emptyList())
     val shared: StateFlow<List<VaultSession.UploadSource>> get() = _shared
@@ -49,19 +44,16 @@ class VaultModel private constructor(private val session: VaultSession) {
         _shared.value = sources
     }
 
-    fun addShared() {
+    fun addShared(context: Context) {
         val sources = _shared.value
-        if (sources.isEmpty() || (_state.value as? State.Files)?.uploading != null) return
+        if (sources.isEmpty() || VaultUploads.running) return
         _shared.value = emptyList()
-        upload(sources)
+        upload(context, sources)
     }
 
     fun skipShared() {
         _shared.value = emptyList()
     }
-
-    /** Uploads outlive the screen (turning the phone recreates it); they end when the Vault locks. */
-    private val uploadScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
     private val _state = MutableStateFlow<State>(State.Loading)
     val state: StateFlow<State> get() = _state
@@ -70,6 +62,16 @@ class VaultModel private constructor(private val session: VaultSession) {
     fun start(scope: CoroutineScope) {
         this.scope = scope
         if (session.unlocked) refresh() else load()
+        // Files being added (VaultUploads) keep going in the background; mirror them while the list is showing.
+        scope.launch {
+            VaultUploads.state.collect { up ->
+                when (up) {
+                    is VaultUploads.State.Running -> update { it.copy(uploading = up.upload, error = null) }
+                    is VaultUploads.State.Done -> if (_state.value is State.Files) refresh()
+                    VaultUploads.State.Idle -> Unit
+                }
+            }
+        }
     }
 
     fun load() = launch {
@@ -84,9 +86,17 @@ class VaultModel private constructor(private val session: VaultSession) {
     }
 
     fun refresh() = launch {
-        // While files are being added, the upload shows the list itself when it is done.
-        if (uploadJob?.isActive == true && _state.value is State.Files) return@launch
-        _state.value = State.Files(session.list())
+        // While files are being added, the list is shown again when they are done.
+        if (VaultUploads.running && _state.value is State.Files) return@launch
+        val entries = session.list()
+        when (val up = VaultUploads.state.value) {
+            is VaultUploads.State.Running -> _state.value = State.Files(entries, uploading = up.upload)
+            is VaultUploads.State.Done -> {
+                _state.value = State.Files(entries, error = up.problem)
+                VaultUploads.acknowledge()
+            }
+            VaultUploads.State.Idle -> _state.value = State.Files(entries)
+        }
     }
 
     fun open(entry: VaultSession.Entry, then: (File) -> Unit) {
@@ -106,62 +116,28 @@ class VaultModel private constructor(private val session: VaultSession) {
     }
 
     /**
-     * Seals and adds the picked files one after another (D-050), then shows the updated list. Stops at the first
-     * failure and says why. Locking the Vault cancels it (the unfinished file is removed).
+     * Seals and adds the picked files one after another (D-050) in the background ([VaultUploads]); stops at the first
+     * failure and says why. Lock (not auto-lock) cancels it, and the unfinished file is removed.
      */
-    fun upload(sources: List<VaultSession.UploadSource>) {
+    fun upload(context: Context, sources: List<VaultSession.UploadSource>) {
         val start = _state.value as? State.Files ?: return
         if (start.uploading != null || start.opening != null || sources.isEmpty()) return
-        uploadJob = uploadScope.launch {
-            var problem: Problem? = null
-            for ((i, src) in sources.withIndex()) {
-                val upload = Upload(src.name, i + 1, sources.size, 0f)
-                update { it.copy(uploading = upload, error = null) }
-                problem = try {
-                    session.upload(
-                        src,
-                        onWaiting = { w -> update { s -> s.copy(uploading = s.uploading?.copy(waiting = w)) } },
-                    ) { p -> update { s -> s.copy(uploading = s.uploading?.copy(progress = p) ?: upload.copy(progress = p)) } }
-                    null
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: VaultSession.UploadTooLarge) {
-                    Problem.TOO_LARGE
-                } catch (e: OmniaApi.HttpException) {
-                    Timber.w("Vault upload refused: %s", e.message)
-                    when {
-                        e.status == 401 -> Problem.SIGNED_OUT
-                        e.status == 402 -> Problem.NO_CREDIT
-                        e.status == 429 -> Problem.BUSY
-                        e.code == "too_large" -> Problem.TOO_LARGE
-                        else -> Problem.UPLOAD_FAILED
-                    }
-                } catch (e: VaultException) {
-                    Timber.w("Vault upload failed: %s", e.message)
-                    Problem.UPLOAD_FAILED
-                } catch (e: IOException) {
-                    Timber.w("Vault upload failed: %s", e.message)
-                    Problem.OFFLINE
-                }
-                if (problem != null) break
-            }
-            val entries = try {
-                session.list()
-            } catch (e: IOException) {
-                (_state.value as? State.Files)?.entries.orEmpty()
-            }
-            _state.value = State.Files(entries, error = problem)
-        }
+        VaultUploads.start(context, session, sources)
     }
 
     private fun update(change: (State.Files) -> State.Files) {
         (_state.value as? State.Files)?.let { _state.value = change(it) }
     }
 
+    /** The member pressed Lock: nothing of the Vault stays open, so files being added stop too (security review 7). */
     fun lock() {
+        VaultUploads.cancel()
+        autoLock()
+    }
+
+    /** Auto-lock (5 minutes away) or closing the Vault: locks the screen; files being added finish with their own key copy. */
+    fun autoLock() {
         _shared.value = emptyList()
-        uploadJob?.cancel()
-        uploadJob = null
         session.lock()
         if (::scope.isInitialized) load()
     }
@@ -187,6 +163,7 @@ class VaultModel private constructor(private val session: VaultSession) {
 
         /** On signing out of Omnia: lock and forget the Vault. */
         fun clear() = synchronized(this) {
+            VaultUploads.cancel()
             instance?.session?.lock()
             instance = null
         }

@@ -20,6 +20,8 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
 
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Omnia: Vault uploads the member starts keep running in the background (Android 14+). -->
+    <uses-permission android:name="android.permission.RUN_USER_INITIATED_JOBS" />
 
     <queries>
         <intent>
@@ -37,6 +39,7 @@
     <application
         android:name=".JellyfinApplication"
         android:allowBackup="true"
+        android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_content"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
@@ -90,6 +93,25 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/omnia_vault_files" />
         </provider>
+
+        <!--
+          Omnia Vault background uploads (security review 7): started only when the member adds files. Android 14+
+          uses the user-initiated data transfer job; Android 8-13 the dataSync foreground service. Neither is exported.
+        -->
+        <service
+            android:name="com.omniastream.vault.VaultUploadJobService"
+            android:exported="false"
+            tools:targetApi="upside_down_cake"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+
+        <service
+            android:name="com.omniastream.vault.VaultUploadService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
+
+        <receiver
+            android:name="com.omniastream.vault.VaultUploadCancelReceiver"
+            android:exported="false" />
 
         <service
             android:name=".webapp.RemotePlayerService"

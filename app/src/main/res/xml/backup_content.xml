@@ -1,17 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+  Only the items listed here are backed up; everything else stays out (Omnia's sign-in, Vault upload ids, opened Vault
+  files). Omnia change: upstream also backed up app_webview, which holds the sign-in to the member's server; restoring
+  it to another phone would arrive signed in. It is left out now (Omnia's own sign-in sets up a new phone anyway).
+  Keep data_extraction_rules.xml (Android 12+) the same.
+-->
 <full-backup-content>
-    <include
-        domain="root"
-        path="app_webview" />
-    <exclude
-        domain="root"
-        path="app_webview/blob_storage" />
-    <exclude
-        domain="root"
-        path="app_webview/GPUCache" />
-    <exclude
-        domain="root"
-        path="app_webview/VideoDecodeStats" />
     <include
         domain="database"
         path="." />

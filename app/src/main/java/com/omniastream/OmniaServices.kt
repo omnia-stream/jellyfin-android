@@ -12,7 +12,9 @@ import androidx.core.content.pm.ShortcutInfoCompat
 import androidx.core.content.pm.ShortcutManagerCompat
 import androidx.core.graphics.drawable.IconCompat
 import com.omniastream.vault.VaultActivity
+import com.omniastream.vault.PrefsPendingIds
 import com.omniastream.vault.VaultModel
+import com.omniastream.vault.VaultUploads
 import org.jellyfin.mobile.R
 import com.omniastream.api.OmniaApi
 import com.omniastream.auth.OmniaSignIn
@@ -56,6 +58,10 @@ object OmniaServices {
 
     /** Signs this app out of Omnia: revokes the device token at Omnia (best effort), then forgets it here. */
     suspend fun signOut(context: Context) {
+        // Stop any Vault upload first and remove unfinished files while this phone can still ask Omnia to.
+        VaultUploads.cancelAndJoin()
+        val pending = PrefsPendingIds(context.applicationContext)
+        VaultUploads.cleanUpNow(pending, delete = api(context)::abandonVaultFile)
         try {
             api(context).signOut()
         } catch (e: java.io.IOException) {
@@ -63,6 +69,7 @@ object OmniaServices {
         }
         tokens(context).clear()
         VaultModel.clear()
+        pending.clear() // Anything left is removed by Omnia after 48 hours (D-052).
         ShortcutManagerCompat.removeAllDynamicShortcuts(context)
     }
 
