@@ -123,7 +123,40 @@ class VaultActivity : ComponentActivity() {
             )
         }
         model.start(lifecycleScope)
+        if (savedInstanceState == null) takeShared(intent)
     }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        takeShared(intent)
+    }
+
+    /**
+     * Files shared from another app (Share > Omnia Vault). Only content:// links from other apps are taken: a sharing
+     * app can't point the Vault at this app's own private files. They wait until the member unlocks and taps Add.
+     */
+    private fun takeShared(intent: Intent?) {
+        if (intent == null || !::model.isInitialized) return
+        val uris: List<Uri> = when (intent.action) {
+            Intent.ACTION_SEND -> listOfNotNull(intent.parcelableExtra(Intent.EXTRA_STREAM))
+            Intent.ACTION_SEND_MULTIPLE -> intent.parcelableListExtra(Intent.EXTRA_STREAM)
+            else -> emptyList()
+        }.filter { it.scheme == "content" && it.authority?.startsWith(packageName) != true }.take(MAX_SHARED)
+        if (uris.isEmpty()) return
+        lifecycleScope.launch {
+            val sources = withContext(Dispatchers.IO) { uris.mapNotNull(::uploadSource) }
+            if (sources.size < uris.size) Toast.makeText(this@VaultActivity, R.string.omnia_vault_upload_unreadable, Toast.LENGTH_LONG).show()
+            if (sources.isNotEmpty()) model.offerShared(sources)
+        }
+    }
+
+    @Suppress("DEPRECATION")
+    private fun Intent.parcelableExtra(name: String): Uri? =
+        if (android.os.Build.VERSION.SDK_INT >= 33) getParcelableExtra(name, Uri::class.java) else getParcelableExtra(name) as? Uri
+
+    @Suppress("DEPRECATION")
+    private fun Intent.parcelableListExtra(name: String): List<Uri> =
+        (if (android.os.Build.VERSION.SDK_INT >= 33) getParcelableArrayListExtra(name, Uri::class.java) else getParcelableArrayListExtra<Uri>(name)).orEmpty()
 
     override fun onStart() {
         super.onStart()
@@ -154,5 +187,6 @@ class VaultActivity : ComponentActivity() {
 
     private companion object {
         const val AUTO_LOCK_MS = 5 * 60 * 1000L
+        const val MAX_SHARED = 100
     }
 }

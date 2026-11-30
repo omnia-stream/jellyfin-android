@@ -43,6 +43,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
@@ -159,6 +160,21 @@ private fun Locked(s: VaultModel.State.Locked, onUnlock: (String, Boolean) -> Un
 private fun FileList(s: VaultModel.State.Files, model: VaultModel, onOpen: (File, String) -> Unit, onSave: (File, String) -> Unit, onAdd: () -> Unit) {
     val context = LocalContext.current
     val up = s.uploading
+    val shared by model.shared.collectAsState()
+    if (up == null && shared.isNotEmpty()) {
+        Column(Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite }) {
+            Text(pluralStringResource(R.plurals.omnia_vault_shared_offer, shared.size, shared.size), style = body)
+            for (src in shared.take(3)) Text(src.name, style = small, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (shared.size > 3) Text("…", style = small)
+            Spacer(Modifier.height(8.dp))
+            GoldButton(stringResource(R.string.omnia_vault_shared_add), model::addShared)
+            TextButton(onClick = model::skipShared, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.omnia_vault_shared_skip).uppercase(), style = label.copy(color = OmniaColors.CreamSoft))
+            }
+        }
+        Spacer(Modifier.height(12.dp))
+        return
+    }
     if (up != null) {
         Column(Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite }) {
             Text(

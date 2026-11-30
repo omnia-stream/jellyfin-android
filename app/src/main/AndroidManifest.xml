@@ -63,13 +63,23 @@
             </intent-filter>
         </activity>
 
-        <!-- Omnia Vault (D-048): opened only on this device; not exported -->
+        <!--
+          Omnia Vault (D-048, D-050): opened only on this device. Exported only so other apps can share files into it
+          ("Share > Omnia Vault"); shared files are added only after the member unlocks the Vault and confirms.
+        -->
         <activity
             android:name="com.omniastream.vault.VaultActivity"
-            android:exported="false"
-            android:label="@string/omnia_vault_title"
+            android:exported="true"
+            android:label="@string/omnia_vault_share_target"
             android:theme="@style/AppTheme"
-            android:windowSoftInputMode="adjustResize" />
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="*/*" />
+            </intent-filter>
+        </activity>
 
         <provider
             android:name="androidx.core.content.FileProvider"

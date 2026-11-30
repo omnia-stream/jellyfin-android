@@ -55,6 +55,13 @@
     <string name="omnia_vault_upload_busy" translatable="false">Too many files at once. Wait a few minutes and try again.</string>
     <string name="omnia_vault_upload_failed" translatable="false">The file couldn\'t be added. Nothing was saved. Try again.</string>
     <string name="omnia_vault_upload_unreadable" translatable="false">Some files couldn\'t be read and were skipped.</string>
+    <string name="omnia_vault_share_target" translatable="false">Omnia Vault</string>
+    <plurals name="omnia_vault_shared_offer" translatable="false">
+        <item quantity="one">Add the shared file to your Vault?</item>
+        <item quantity="other">Add %d shared files to your Vault?</item>
+    </plurals>
+    <string name="omnia_vault_shared_add" translatable="false">Add</string>
+    <string name="omnia_vault_shared_skip" translatable="false">Not now</string>
     <string name="omnia_vault_sign_in_first" translatable="false">Sign in with Omnia first.</string>
     <string name="omnia_settings_title" translatable="false">Settings</string>
     <string name="omnia_settings_category" translatable="false">Omnia</string>

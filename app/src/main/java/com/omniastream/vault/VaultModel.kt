@@ -41,6 +41,25 @@ class VaultModel private constructor(private val session: VaultSession) {
 
     private var uploadJob: Job? = null
 
+    /** Files another app shared into the Vault, waiting for the member to unlock and say "Add" (never added silently). */
+    private val _shared = MutableStateFlow<List<VaultSession.UploadSource>>(emptyList())
+    val shared: StateFlow<List<VaultSession.UploadSource>> get() = _shared
+
+    fun offerShared(sources: List<VaultSession.UploadSource>) {
+        _shared.value = sources
+    }
+
+    fun addShared() {
+        val sources = _shared.value
+        if (sources.isEmpty() || (_state.value as? State.Files)?.uploading != null) return
+        _shared.value = emptyList()
+        upload(sources)
+    }
+
+    fun skipShared() {
+        _shared.value = emptyList()
+    }
+
     /** Uploads outlive the screen (turning the phone recreates it); they end when the Vault locks. */
     private val uploadScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
@@ -137,6 +156,7 @@ class VaultModel private constructor(private val session: VaultSession) {
     }
 
     fun lock() {
+        _shared.value = emptyList()
         uploadJob?.cancel()
         uploadJob = null
         session.lock()
