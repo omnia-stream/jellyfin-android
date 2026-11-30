@@ -40,7 +40,7 @@ Every file Omnia added, changed or removed compared with upstream's `master`, an
 | `app/src/main/java/com/omniastream/auth/TokenStore.kt` | added | 2026-11-29 |
 | `app/src/main/java/com/omniastream/auth/WebLogin.kt` | added | 2026-11-29 |
 | `app/src/main/java/com/omniastream/ui/OmniaAbout.kt` | added | 2026-11-29 |
-| `app/src/main/java/com/omniastream/ui/OmniaSignInScreen.kt` | added | 2026-11-29 |
+| `app/src/main/java/com/omniastream/ui/OmniaSignInScreen.kt` | added | 2026-11-30 |
 | `app/src/main/java/com/omniastream/ui/OmniaTheme.kt` | added | 2026-11-29 |
 | `app/src/main/java/com/omniastream/vault/VaultActivity.kt` | added | 2026-11-30 |
 | `app/src/main/java/com/omniastream/vault/VaultCrypto.kt` | added | 2026-11-29 |
@@ -52,7 +52,7 @@ Every file Omnia added, changed or removed compared with upstream's `master`, an
 | `app/src/main/java/com/omniastream/vault/VaultUploads.kt` | added | 2026-11-30 |
 | `app/src/main/java/org/jellyfin/mobile/app/ApiClientController.kt` | changed | 2026-11-29 |
 | `app/src/main/java/org/jellyfin/mobile/settings/SettingsFragment.kt` | changed | 2026-11-29 |
-| `app/src/main/java/org/jellyfin/mobile/ui/screens/connect/ConnectScreen.kt` | changed | 2026-11-29 |
+| `app/src/main/java/org/jellyfin/mobile/ui/screens/connect/ConnectScreen.kt` | changed | 2026-11-30 |
 | `app/src/main/java/org/jellyfin/mobile/ui/utils/AppTheme.kt` | changed | 2026-11-29 |
 | `app/src/main/java/org/jellyfin/mobile/webapp/WebViewFragment.kt` | changed | 2026-11-29 |
 | `app/src/main/res/drawable-nodpi/omnia_mark.jpg` | added | 2026-11-29 |
