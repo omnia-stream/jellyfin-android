@@ -172,6 +172,12 @@ class WebViewFragment : Fragment(), BackPressInterceptor, JellyfinWebChromeClien
         return connected && webappFunctionChannel.goBack()
     }
 
+    // Omnia (D-071): hand the book reader's final place back to the web app when it is on screen again.
+    override fun onResume() {
+        super.onResume()
+        webViewBinding?.webView?.let { com.omniastream.reader.OmniaReaderBridge.flush(it) }
+    }
+
     override fun onDestroyView() {
         super.onDestroyView()
         webViewBinding = null
@@ -190,6 +196,7 @@ class WebViewFragment : Fragment(), BackPressInterceptor, JellyfinWebChromeClien
         addJavascriptInterface(nativePlayer, "NativePlayer")
         addJavascriptInterface(externalPlayer, "ExternalPlayer")
         addJavascriptInterface(mediaSegments, "MediaSegments")
+        addJavascriptInterface(com.omniastream.reader.OmniaReaderBridge(requireContext()), "OmniaReader") // Omnia (D-071)
 
         loadUrl("${server.hostname.trimEnd('/')}/")
         postDelayed(timeoutRunnable, Constants.INITIAL_CONNECTION_TIMEOUT)

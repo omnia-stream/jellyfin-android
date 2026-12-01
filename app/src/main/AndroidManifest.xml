@@ -70,6 +70,12 @@
           Omnia Vault (D-048, D-050): opened only on this device. Exported only so other apps can share files into it
           ("Share > Omnia Vault"); shared files are added only after the member unlocks the Vault and confirms.
         -->
+        <!-- Omnia book reader (D-071): opened only from inside the app, so not exported. -->
+        <activity
+            android:name="com.omniastream.reader.ReaderActivity"
+            android:exported="false"
+            android:theme="@style/AppTheme" />
+
         <activity
             android:name="com.omniastream.vault.VaultActivity"
             android:exported="true"

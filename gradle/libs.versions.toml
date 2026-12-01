@@ -7,6 +7,7 @@ android-targetSdk = "36"
 # Plugins
 android-plugin = "9.4.1"
 kotlin = "2.4.20"
+readium = "3.4.0"
 kotlin-ksp = "2.3.12"
 detekt = "1.23.8"
 android-junit5 = "2.0.1"
@@ -79,6 +80,9 @@ android-junit5 = { id = "de.mannodermaus.android-junit5", version.ref = "android
 detekt = { id = "io.gitlab.arturbosch.detekt", version.ref = "detekt" }
 
 [libraries]
+readium-shared = { module = "org.readium.kotlin-toolkit:readium-shared", version.ref = "readium" }
+readium-streamer = { module = "org.readium.kotlin-toolkit:readium-streamer", version.ref = "readium" }
+readium-navigator = { module = "org.readium.kotlin-toolkit:readium-navigator", version.ref = "readium" }
 # KotlinX
 coroutines-core = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-core", version.ref = "coroutines" }
 coroutines-android = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-android", version.ref = "coroutines" }

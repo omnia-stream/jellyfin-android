@@ -154,6 +154,11 @@ dependencies {
     implementation(libs.androidx.work.runtime)
     coreLibraryDesugaring(libs.androiddesugarlibs)
 
+    // Omnia: book reader (D-071). Readium Kotlin toolkit, BSD-3-Clause.
+    implementation(libs.readium.shared)
+    implementation(libs.readium.streamer)
+    implementation(libs.readium.navigator)
+
     // Lifecycle
     implementation(libs.bundles.androidx.lifecycle)
 

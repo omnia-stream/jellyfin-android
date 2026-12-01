@@ -20,7 +20,8 @@ const plugins = [
     'NavigationPlugin',
     'ExoPlayerPlugin',
     'ExternalPlayerPlugin',
-    'MediaSegmentsPlugin'
+    'MediaSegmentsPlugin',
+    'OmniaBookPlugin'
 ];
 
 // Add plugin loaders

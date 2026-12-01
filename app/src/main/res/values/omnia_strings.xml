@@ -79,4 +79,30 @@
     <string name="omnia_settings_about_summary" translatable="false">Version, source code and licences</string>
     <string name="omnia_about_title" translatable="false">About Omnia</string>
     <string name="omnia_about_body" translatable="false"><![CDATA[Omnia for Android, version %1$s<br><br>Made by Omnia Stream, LLC. Based on the Jellyfin Android app, which is free software under the GNU General Public License, version 2. This app is not made or endorsed by the Jellyfin project.<br><br>Source code for this app: <a href="%2$s">%2$s</a><br>Licence: <a href="%3$s">GNU GPL, version 2</a><br><br>Fonts: Source Serif 4 and IBM Plex Mono, under the SIL Open Font License 1.1.]]></string>
+    <!-- Omnia book reader (D-071). DRAFT wording: docs/copy/book-reader-draft.md in the Omnia repo. -->
+    <item name="omnia_reader_container" type="id" />
+    <string name="omnia_reader_opening" translatable="false">Opening the book…</string>
+    <string name="omnia_reader_opening_percent" translatable="false">Opening the book… %1$d%%</string>
+    <string name="omnia_reader_failed" translatable="false">This book couldn\'t be opened. Check your connection and try again.</string>
+    <string name="omnia_reader_unsupported" translatable="false">This book couldn\'t be read. The file may be damaged.</string>
+    <string name="omnia_reader_try_again" translatable="false">Try again</string>
+    <string name="omnia_reader_close" translatable="false">Close</string>
+    <string name="omnia_reader_contents" translatable="false">Contents</string>
+    <string name="omnia_reader_text" translatable="false">Text</string>
+    <string name="omnia_reader_progress" translatable="false">%1$d%% read</string>
+    <string name="omnia_reader_smaller" translatable="false">Smaller text</string>
+    <string name="omnia_reader_larger" translatable="false">Larger text</string>
+    <string name="omnia_reader_size" translatable="false">Text size %1$d%%</string>
+    <string name="omnia_reader_theme" translatable="false">Theme</string>
+    <string name="omnia_reader_theme_light" translatable="false">Light</string>
+    <string name="omnia_reader_theme_sepia" translatable="false">Sepia</string>
+    <string name="omnia_reader_theme_dark" translatable="false">Dark</string>
+    <string name="omnia_reader_theme_maroon" translatable="false">Maroon</string>
+    <string name="omnia_reader_font" translatable="false">Font</string>
+    <string name="omnia_reader_font_original" translatable="false">Original</string>
+    <string name="omnia_reader_font_serif" translatable="false">Serif</string>
+    <string name="omnia_reader_font_sans" translatable="false">Sans-serif</string>
+    <string name="omnia_reader_font_accessible" translatable="false">Easy to read</string>
+    <string name="omnia_reader_scroll" translatable="false">Scroll instead of turning pages</string>
+    <string name="omnia_reader_no_contents" translatable="false">This book has no table of contents.</string>
 </resources>
