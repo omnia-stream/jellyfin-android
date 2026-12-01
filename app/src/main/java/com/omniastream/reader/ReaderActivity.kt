@@ -11,6 +11,10 @@ import android.view.ViewGroup
 import android.widget.FrameLayout
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.snapshotFlow
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.compose.ui.platform.ComposeView
 import androidx.fragment.app.FragmentContainerView
 import androidx.fragment.app.commitNow
@@ -91,6 +95,16 @@ class ReaderActivity : AppCompatActivity() {
             FrameLayout.LayoutParams(MATCH, MATCH),
         )
         setContentView(root)
+        // Full screen while reading: the system bars hide with the toolbar and come back with it (or a swipe from the edge).
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        val bars = WindowCompat.getInsetsController(window, root)
+        bars.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        bars.isAppearanceLightStatusBars = false
+        lifecycleScope.launch {
+            snapshotFlow { ui.panel.value == ReaderPanel.NONE && ui.phase.value == ReaderPhase.Reading }.collect { reading ->
+                if (reading) bars.hide(WindowInsetsCompat.Type.systemBars()) else bars.show(WindowInsetsCompat.Type.systemBars())
+            }
+        }
 
         if (session != null && savedInstanceState != null) {
             attach(session, existing = true)

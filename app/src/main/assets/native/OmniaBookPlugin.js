@@ -42,7 +42,8 @@ export class OmniaBookPlugin {
     }
 
     async play(options) {
-        const item = options.item;
+        // The web app passes books as options.items (its own readers read items[0]).
+        const item = (options.items && options.items[0]) || options.item;
         this._currentTime = (options.startPositionTicks || 0) / 10000;
         this._currentSrc = item.Id;
         this._paused = false;

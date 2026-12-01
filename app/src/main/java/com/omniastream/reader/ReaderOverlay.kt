@@ -13,7 +13,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.widthIn
@@ -99,10 +102,11 @@ private fun Reading(
     val panel = state.panel.value
     if (panel == ReaderPanel.NONE) return
     BackHandler { state.panel.value = if (panel == ReaderPanel.TOOLBAR) ReaderPanel.NONE else ReaderPanel.TOOLBAR }
-    Column(Modifier.fillMaxSize().systemBarsPadding()) {
+    // The system bars are hidden while reading and come back with the toolbar; the bars' strips take the toolbar colour.
+    Column(Modifier.fillMaxSize()) {
         // Top bar: close, title, contents, text settings.
         Row(
-            Modifier.fillMaxWidth().background(OmniaColors.MaroonDeep).padding(horizontal = 4.dp, vertical = 2.dp),
+            Modifier.fillMaxWidth().background(OmniaColors.MaroonDeep).statusBarsPadding().padding(horizontal = 4.dp, vertical = 2.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             BarButton(stringResource(R.string.omnia_reader_close), onClose)
@@ -129,7 +133,7 @@ private fun Reading(
             style = label.copy(color = OmniaColors.CreamSoft),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.fillMaxWidth().background(OmniaColors.MaroonDeep).padding(horizontal = 16.dp, vertical = 10.dp),
+            modifier = Modifier.fillMaxWidth().background(OmniaColors.MaroonDeep).navigationBarsPadding().padding(horizontal = 16.dp, vertical = 10.dp),
         )
     }
 }
@@ -144,9 +148,11 @@ private fun BarButton(text: String, onClick: () -> Unit) {
 @Composable
 private fun Sheet(content: @Composable () -> Unit) {
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
-        Column(
-            Modifier.widthIn(max = 640.dp).fillMaxWidth().background(OmniaColors.Maroon).padding(16.dp),
-        ) { content() }
+        // Deep maroon with a gold rule, so the panel stands apart from a page in the maroon theme.
+        Column(Modifier.widthIn(max = 640.dp).fillMaxWidth().background(OmniaColors.MaroonDeep)) {
+            Box(Modifier.fillMaxWidth().height(2.dp).background(OmniaColors.Gold))
+            Column(Modifier.padding(16.dp)) { content() }
+        }
     }
 }
 

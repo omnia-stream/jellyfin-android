@@ -4,7 +4,7 @@
   Rule: nothing here may mention prices, payments, credit or top-ups, or point to them (Google Play Payments policy).
 -->
 <resources>
-    <string name="omnia_tagline" translatable="false">Your own private cloud for movies, shows, music, photos and files.</string>
+    <string name="omnia_tagline" translatable="false">Your own private cloud for movies, shows, music, books, photos and files.</string>
     <string name="omnia_sign_in" translatable="false">Sign in with Omnia</string>
     <string name="omnia_code_heading" translatable="false">Your sign-in code</string>
     <string name="omnia_code_help" translatable="false">Open the Omnia website, sign in, and approve this code. On a TV, go to %1$s on your phone or computer and enter the code.</string>
