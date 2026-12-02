@@ -37,6 +37,10 @@ class BookPositionTest : FunSpec({
 
     test("formats: only what the native reader handles; everything else stays with the web reader") {
         BookFormat.from("EPUB") shouldBe BookFormat.EPUB
+        BookFormat.from("pdf") shouldBe BookFormat.PDF
+        BookFormat.from("cbz") shouldBe BookFormat.CBZ
+        BookFormat.PDF.paged shouldBe true
+        BookFormat.EPUB.paged shouldBe false
         BookFormat.from("cbr") shouldBe null
         BookFormat.from(null) shouldBe null
     }
@@ -47,6 +51,19 @@ class BookPositionTest : FunSpec({
         BookFiles.isPlainId("../Users/x") shouldBe false
         BookFiles.isPlainId("0123456789abcdef0123456789abcdef/../../x") shouldBe false
         BookFiles.isPlainId("") shouldBe false
+    }
+
+    test("comics: pages in natural order, pictures only") {
+        listOf("p10.jpg", "p2.jpg", "P1.png", "p02b.jpg").sortedWith { a, b -> ComicPages.naturalCompare(a, b) } shouldBe
+            listOf("P1.png", "p2.jpg", "p02b.jpg", "p10.jpg")
+        ComicPages.isPicture("Page 1.JPG") shouldBe true
+        ComicPages.isPicture("ComicInfo.xml") shouldBe false
+        ComicPages.isPicture("noextension") shouldBe false
+    }
+
+    test("pages fit the screen and small scans are not blown up more than 3x") {
+        PageSource.fitScale(1000, 2000, 1080, 2400) shouldBe 1.08f
+        PageSource.fitScale(100, 100, 1080, 2400) shouldBe 3f
     }
 
     test("finished at 99.5%") {

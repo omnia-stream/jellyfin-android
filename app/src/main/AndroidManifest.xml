@@ -75,6 +75,10 @@
             android:name="com.omniastream.reader.ReaderActivity"
             android:exported="false"
             android:theme="@style/AppTheme" />
+        <activity
+            android:name="com.omniastream.reader.PageReaderActivity"
+            android:exported="false"
+            android:theme="@style/AppTheme" />
 
         <activity
             android:name="com.omniastream.vault.VaultActivity"

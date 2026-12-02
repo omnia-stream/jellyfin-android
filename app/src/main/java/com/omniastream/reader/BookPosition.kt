@@ -10,7 +10,12 @@ import kotlin.math.roundToLong
 /** The book formats Omnia's own reader opens. Anything else falls back to the server's web reader. */
 enum class BookFormat(val extension: String) {
     EPUB("epub"),
+    PDF("pdf"),
+    CBZ("cbz"),
     ;
+
+    /** Fixed pages (PDF, comics) rather than text that reflows. */
+    val paged: Boolean get() = this != EPUB
 
     companion object {
         fun from(extension: String?): BookFormat? = entries.firstOrNull { it.extension == extension?.lowercase() }

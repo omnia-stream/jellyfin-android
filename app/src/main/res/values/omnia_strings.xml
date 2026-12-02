@@ -104,5 +104,6 @@
     <string name="omnia_reader_font_sans" translatable="false">Sans-serif</string>
     <string name="omnia_reader_font_accessible" translatable="false">Easy to read</string>
     <string name="omnia_reader_scroll" translatable="false">Scroll instead of turning pages</string>
+    <string name="omnia_reader_page" translatable="false">Page %1$d of %2$d</string>
     <string name="omnia_reader_no_contents" translatable="false">This book has no table of contents.</string>
 </resources>

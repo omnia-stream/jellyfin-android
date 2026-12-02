@@ -32,7 +32,7 @@ class OmniaReaderBridge(private val context: Context) {
         val format = BookFormat.from(request.optString("extension")) ?: return
         if (!BookFiles.isPlainId(itemId)) return
         context.startActivity(
-            Intent(context, ReaderActivity::class.java)
+            Intent(context, if (format.paged) PageReaderActivity::class.java else ReaderActivity::class.java)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK.takeIf { context !is android.app.Activity } ?: 0)
                 .putExtra(ReaderActivity.EXTRA_ITEM_ID, itemId)
                 .putExtra(ReaderActivity.EXTRA_NAME, request.optString("name").take(500))
