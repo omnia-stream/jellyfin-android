@@ -32,7 +32,7 @@ Every file Omnia added, changed or removed compared with upstream's `master`, an
 |---|---|---|
 | `app/build.gradle.kts` | changed | 2026-12-01 |
 | `app/src/debug/res/values/strings_donottranslate.xml` | changed | 2026-11-29 |
-| `app/src/main/AndroidManifest.xml` | changed | 2026-12-01 |
+| `app/src/main/AndroidManifest.xml` | changed | 2026-12-02 |
 | `app/src/main/assets/native/OmniaBookPlugin.js` | added | 2026-12-01 |
 | `app/src/main/assets/native/nativeshell.js` | changed | 2026-12-01 |
 | `app/src/main/assets/omnia-fonts/IBMPlexMono-OFL.txt` | added | 2026-11-29 |
@@ -43,9 +43,11 @@ Every file Omnia added, changed or removed compared with upstream's `master`, an
 | `app/src/main/java/com/omniastream/auth/TokenStore.kt` | added | 2026-11-29 |
 | `app/src/main/java/com/omniastream/auth/WebLogin.kt` | added | 2026-11-29 |
 | `app/src/main/java/com/omniastream/reader/BookFiles.kt` | added | 2026-12-01 |
-| `app/src/main/java/com/omniastream/reader/BookPosition.kt` | added | 2026-12-01 |
+| `app/src/main/java/com/omniastream/reader/BookPosition.kt` | added | 2026-12-02 |
 | `app/src/main/java/com/omniastream/reader/BookProgress.kt` | added | 2026-12-01 |
-| `app/src/main/java/com/omniastream/reader/OmniaReaderBridge.kt` | added | 2026-12-01 |
+| `app/src/main/java/com/omniastream/reader/OmniaReaderBridge.kt` | added | 2026-12-02 |
+| `app/src/main/java/com/omniastream/reader/PageReaderActivity.kt` | added | 2026-12-02 |
+| `app/src/main/java/com/omniastream/reader/PageSource.kt` | added | 2026-12-02 |
 | `app/src/main/java/com/omniastream/reader/ReaderActivity.kt` | added | 2026-12-01 |
 | `app/src/main/java/com/omniastream/reader/ReaderOverlay.kt` | added | 2026-12-01 |
 | `app/src/main/java/com/omniastream/reader/ReaderStyle.kt` | added | 2026-12-01 |
@@ -87,7 +89,7 @@ Every file Omnia added, changed or removed compared with upstream's `master`, an
 | `app/src/main/res/mipmap-xxxhdpi/ic_launcher_round.png` | removed | 2026-11-29 |
 | `app/src/main/res/values/colors.xml` | changed | 2026-11-29 |
 | `app/src/main/res/values/omnia_colors.xml` | added | 2026-11-29 |
-| `app/src/main/res/values/omnia_strings.xml` | added | 2026-12-01 |
+| `app/src/main/res/values/omnia_strings.xml` | added | 2026-12-02 |
 | `app/src/main/res/values/strings_donottranslate.xml` | changed | 2026-11-29 |
 | `app/src/main/res/values/styles.xml` | changed | 2026-11-29 |
 | `app/src/main/res/xml/backup_content.xml` | changed | 2026-11-30 |
@@ -95,7 +97,7 @@ Every file Omnia added, changed or removed compared with upstream's `master`, an
 | `app/src/main/res/xml/omnia_vault_files.xml` | added | 2026-11-29 |
 | `app/src/test/java/com/omniastream/api/PutBytesGuardTest.kt` | added | 2026-11-30 |
 | `app/src/test/java/com/omniastream/auth/OmniaSignInResumeTest.kt` | added | 2026-11-30 |
-| `app/src/test/java/com/omniastream/reader/BookPositionTest.kt` | added | 2026-12-01 |
+| `app/src/test/java/com/omniastream/reader/BookPositionTest.kt` | added | 2026-12-02 |
 | `app/src/test/java/com/omniastream/vault/RetryWhileBusyTest.kt` | added | 2026-11-29 |
 | `app/src/test/java/com/omniastream/vault/VaultCryptoTest.kt` | added | 2026-11-29 |
 | `app/src/test/java/com/omniastream/vault/VaultPrivacyRulesTest.kt` | added | 2026-11-30 |
