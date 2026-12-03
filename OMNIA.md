@@ -49,7 +49,7 @@ Every file Omnia added, changed or removed compared with upstream's `master`, an
 | `app/src/main/java/com/omniastream/reader/PageReaderActivity.kt` | added | 2026-12-03 |
 | `app/src/main/java/com/omniastream/reader/PageSource.kt` | added | 2026-12-02 |
 | `app/src/main/java/com/omniastream/reader/ReaderActivity.kt` | added | 2026-12-03 |
-| `app/src/main/java/com/omniastream/reader/ReaderOverlay.kt` | added | 2026-12-01 |
+| `app/src/main/java/com/omniastream/reader/ReaderOverlay.kt` | added | 2026-12-03 |
 | `app/src/main/java/com/omniastream/reader/ReaderStyle.kt` | added | 2026-12-03 |
 | `app/src/main/java/com/omniastream/ui/OmniaAbout.kt` | added | 2026-11-29 |
 | `app/src/main/java/com/omniastream/ui/OmniaSignInScreen.kt` | added | 2026-11-30 |
