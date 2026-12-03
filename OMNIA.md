@@ -33,6 +33,7 @@ Every file Omnia added, changed or removed compared with upstream's `master`, an
 | `app/build.gradle.kts` | changed | 2026-12-01 |
 | `app/src/debug/res/values/strings_donottranslate.xml` | changed | 2026-11-29 |
 | `app/src/main/AndroidManifest.xml` | changed | 2026-12-02 |
+| `app/src/main/assets/native/OmniaAudiobookChapters.js` | added | 2026-12-03 |
 | `app/src/main/assets/native/OmniaAudiobookPlugin.js` | added | 2026-12-03 |
 | `app/src/main/assets/native/OmniaBookPlugin.js` | added | 2026-12-01 |
 | `app/src/main/assets/native/nativeshell.js` | changed | 2026-12-03 |
