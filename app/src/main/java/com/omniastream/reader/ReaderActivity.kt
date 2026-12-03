@@ -67,7 +67,7 @@ class ReaderActivity : AppCompatActivity() {
         // The navigator fragment can only be rebuilt from an open book; after the app was killed there is none, so
         // a stand-in factory lets Android restore the screen and the book is opened again from scratch.
         supportFragmentManager.fragmentFactory =
-            session?.factory?.createFragmentFactory(initialLocator = session.locator, initialPreferences = ReaderStyle.load(this, ReaderStyle.defaultsFor(this)).toEpub(), listener = linkListener)
+            session?.factory?.createFragmentFactory(initialLocator = session.locator, initialPreferences = ReaderStyle.load(this, ReaderStyle.defaultsFor(this)).toEpub(this), listener = linkListener)
                 ?: EpubNavigatorFragment.createDummyFactory()
         super.onCreate(savedInstanceState)
 
@@ -149,7 +149,7 @@ class ReaderActivity : AppCompatActivity() {
             ReaderSession.current = session
             progress = BookProgress(api, uuid).also { it.start(BookPosition.epubTicks(locator?.locations?.totalProgression)) }
             supportFragmentManager.fragmentFactory =
-                session.factory.createFragmentFactory(initialLocator = locator, initialPreferences = ui.style.value.toEpub(), listener = linkListener)
+                session.factory.createFragmentFactory(initialLocator = locator, initialPreferences = ui.style.value.toEpub(this@ReaderActivity), listener = linkListener)
             attach(session, existing = false)
         }
     }
@@ -217,7 +217,7 @@ class ReaderActivity : AppCompatActivity() {
     private fun applyStyle(style: ReaderStyle) {
         ui.style.value = style
         style.save(this)
-        navigator?.submitPreferences(style.toEpub())
+        navigator?.submitPreferences(style.toEpub(this))
     }
 
     // The book view (a WebView, or the page pager) takes remote-control keys first, so catch the reading keys before it does.

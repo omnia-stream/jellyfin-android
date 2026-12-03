@@ -29,7 +29,7 @@ data class ReaderStyle(
     fun bigger() = copy(textSize = (textSize + STEP).coerceAtMost(MAX))
     fun smaller() = copy(textSize = (textSize - STEP).coerceAtLeast(MIN))
 
-    fun toEpub(): EpubPreferences {
+    fun toEpub(context: Context): EpubPreferences {
         val (theme, background, text) = when (theme) {
             ReaderTheme.LIGHT -> Triple(Theme.LIGHT, null, null)
             ReaderTheme.SEPIA -> Triple(Theme.SEPIA, null, null)
@@ -51,6 +51,8 @@ data class ReaderStyle(
             // Changing the font or size needs the book's own styles relaxed; "Original" keeps them.
             publisherStyles = font == ReaderFont.ORIGINAL && textSize == 1.0,
             scroll = scroll,
+            // Omnia: wider side margins on a TV (1.25 = about 5% of a 1080p screen; measured: 1.0 = 80 px, 4.0 = 320 px).
+            pageMargins = if (isTv(context)) 1.25 else 1.0,
         )
     }
 
