@@ -185,6 +185,7 @@ class ReaderActivity : AppCompatActivity() {
         navigator = nav
         ui.contents.value = flatten(session.publication.tableOfContents)
         ui.phase.value = ReaderPhase.Reading
+        if (!existing && ReaderStyle.isTv(this)) ui.panel.value = ReaderPanel.NONE
         if (progress == null) {
             val uuid = itemId.toUUIDOrNull() ?: return
             progress = BookProgress(get(), uuid)
@@ -217,6 +218,12 @@ class ReaderActivity : AppCompatActivity() {
         ui.style.value = style
         style.save(this)
         navigator?.submitPreferences(style.toEpub())
+    }
+
+    // The book view (a WebView, or the page pager) takes remote-control keys first, so catch the reading keys before it does.
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (event.action == KeyEvent.ACTION_DOWN && event.keyCode in READING_KEYS && onKeyDown(event.keyCode, event)) return true
+        return super.dispatchKeyEvent(event)
     }
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
@@ -265,6 +272,11 @@ class ReaderActivity : AppCompatActivity() {
         links.flatMap { listOf(it to depth) + flatten(it.children, depth + 1) }
 
     companion object {
+        private val READING_KEYS = setOf(
+            KeyEvent.KEYCODE_VOLUME_DOWN, KeyEvent.KEYCODE_VOLUME_UP, KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT,
+            KeyEvent.KEYCODE_PAGE_DOWN, KeyEvent.KEYCODE_PAGE_UP, KeyEvent.KEYCODE_SPACE,
+            KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_BUTTON_A, KeyEvent.KEYCODE_MENU,
+        )
         const val EXTRA_ITEM_ID = "itemId"
         const val EXTRA_NAME = "name"
         const val EXTRA_FORMAT = "format"

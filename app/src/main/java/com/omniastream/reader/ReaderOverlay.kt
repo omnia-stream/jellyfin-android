@@ -31,6 +31,7 @@ import androidx.compose.material.Switch
 import androidx.compose.material.SwitchDefaults
 import androidx.compose.material.Text
 import androidx.compose.material.TextButton
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -102,6 +103,8 @@ private fun Reading(
     val panel = state.panel.value
     if (panel == ReaderPanel.NONE) return
     BackHandler { state.panel.value = if (panel == ReaderPanel.TOOLBAR) ReaderPanel.NONE else ReaderPanel.TOOLBAR }
+    val firstFocus = androidx.compose.runtime.remember { androidx.compose.ui.focus.FocusRequester() }
+    androidx.compose.runtime.LaunchedEffect(panel) { if (panel == ReaderPanel.TOOLBAR) runCatching { firstFocus.requestFocus() } }
     // The system bars are hidden while reading and come back with the toolbar; the bars' strips take the toolbar colour.
     Column(Modifier.fillMaxSize()) {
         // Top bar: close, title, contents, text settings.
@@ -109,7 +112,7 @@ private fun Reading(
             Modifier.fillMaxWidth().background(OmniaColors.MaroonDeep).statusBarsPadding().padding(horizontal = 4.dp, vertical = 2.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            BarButton(stringResource(R.string.omnia_reader_close), onClose)
+            BarButton(stringResource(R.string.omnia_reader_close), Modifier.focusRequester(firstFocus), onClose)
             Text(
                 state.title.value,
                 style = body.copy(fontStyle = FontStyle.Italic, fontWeight = FontWeight.SemiBold, color = androidx.compose.ui.graphics.Color.White),
@@ -139,8 +142,8 @@ private fun Reading(
 }
 
 @Composable
-private fun BarButton(text: String, onClick: () -> Unit) {
-    TextButton(onClick = onClick, modifier = Modifier.heightIn(min = 48.dp)) {
+private fun BarButton(text: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    TextButton(onClick = onClick, modifier = modifier.heightIn(min = 48.dp)) {
         Text(text.uppercase(), style = label, color = OmniaColors.Cream)
     }
 }

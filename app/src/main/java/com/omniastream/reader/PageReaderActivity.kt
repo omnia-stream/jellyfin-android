@@ -9,6 +9,7 @@ import android.graphics.Bitmap
 import android.os.Bundle
 import android.view.KeyEvent
 import androidx.activity.compose.BackHandler
+import androidx.compose.ui.focus.focusRequester
 import androidx.activity.compose.setContent
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.foundation.Image
@@ -95,6 +96,7 @@ class PageReaderActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (savedInstanceState == null && ReaderStyle.isTv(this)) toolbar.value = false // TV: start on the page; select opens the bar
         // After a rotation, carry on from the page on screen rather than the place the book was opened at.
         savedPage = savedInstanceState?.getInt(STATE_PAGE, -1)?.takeIf { it >= 0 }
         itemId = intent.getStringExtra(ReaderActivity.EXTRA_ITEM_ID).orEmpty()
@@ -255,12 +257,14 @@ class PageReaderActivity : AppCompatActivity() {
     @Composable
     private fun PageToolbar(title: String, page: Int, count: Int) {
         val label = TextStyle(fontFamily = OmniaFonts.Mono, fontWeight = FontWeight.Medium, fontSize = 13.sp, letterSpacing = 1.sp)
+        val firstFocus = androidx.compose.runtime.remember { androidx.compose.ui.focus.FocusRequester() }
+        androidx.compose.runtime.LaunchedEffect(Unit) { runCatching { firstFocus.requestFocus() } }
         Column(Modifier.fillMaxSize()) {
             Row(
                 Modifier.fillMaxWidth().background(OmniaColors.MaroonDeep).statusBarsPadding().padding(horizontal = 4.dp, vertical = 2.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                TextButton(onClick = ::finish, modifier = Modifier.heightIn(min = 48.dp)) {
+                TextButton(onClick = ::finish, modifier = Modifier.focusRequester(firstFocus).heightIn(min = 48.dp)) {
                     Text(stringResource(R.string.omnia_reader_close).uppercase(), style = label, color = OmniaColors.Cream)
                 }
                 Text(
@@ -281,9 +285,20 @@ class PageReaderActivity : AppCompatActivity() {
         }
     }
 
+    // The page pager takes remote-control keys first, so catch the reading keys before it does.
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (event.action == KeyEvent.ACTION_DOWN && event.keyCode in PAGE_READING_KEYS && onKeyDown(event.keyCode, event)) return true
+        return super.dispatchKeyEvent(event)
+    }
+
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
         val state = pager ?: return super.onKeyDown(keyCode, event)
         val count = source?.pageCount ?: return super.onKeyDown(keyCode, event)
+        when (keyCode) {
+            KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_BUTTON_A, KeyEvent.KEYCODE_MENU ->
+                if (!toolbar.value) { toolbar.value = true; return true }
+        }
+        if (toolbar.value && (keyCode == KeyEvent.KEYCODE_DPAD_LEFT || keyCode == KeyEvent.KEYCODE_DPAD_RIGHT)) return super.onKeyDown(keyCode, event)
         val step = when (keyCode) {
             KeyEvent.KEYCODE_VOLUME_DOWN, KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_PAGE_DOWN, KeyEvent.KEYCODE_SPACE -> 1
             KeyEvent.KEYCODE_VOLUME_UP, KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_PAGE_UP -> -1
@@ -316,3 +331,9 @@ class PageReaderActivity : AppCompatActivity() {
         val closingScope = MainScope()
     }
 }
+
+private val PAGE_READING_KEYS = setOf(
+    KeyEvent.KEYCODE_VOLUME_DOWN, KeyEvent.KEYCODE_VOLUME_UP, KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT,
+    KeyEvent.KEYCODE_PAGE_DOWN, KeyEvent.KEYCODE_PAGE_UP, KeyEvent.KEYCODE_SPACE,
+    KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_BUTTON_A, KeyEvent.KEYCODE_MENU,
+)
