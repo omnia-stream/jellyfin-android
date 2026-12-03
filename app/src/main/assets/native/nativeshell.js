@@ -22,7 +22,8 @@ const plugins = [
     'ExternalPlayerPlugin',
     'MediaSegmentsPlugin',
     'OmniaBookPlugin',
-    'OmniaAudiobookPlugin'
+    'OmniaAudiobookPlugin',
+    'OmniaAudiobookChapters'
 ];
 
 // Add plugin loaders
