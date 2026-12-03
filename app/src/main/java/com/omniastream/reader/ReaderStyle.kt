@@ -73,6 +73,13 @@ data class ReaderStyle(
         private fun prefs(context: Context) = context.getSharedPreferences("omnia_reader", Context.MODE_PRIVATE)
 
         /** [defaults] lets the TV start with larger type. */
+        /** TV: large type from the start (read from a sofa); everything else starts at the book's own size. */
+        fun defaultsFor(context: Context): ReaderStyle {
+            val ui = context.getSystemService(Context.UI_MODE_SERVICE) as? android.app.UiModeManager
+            val tv = ui?.currentModeType == android.content.res.Configuration.UI_MODE_TYPE_TELEVISION
+            return if (tv) ReaderStyle(textSize = 1.5) else ReaderStyle()
+        }
+
         fun load(context: Context, defaults: ReaderStyle = ReaderStyle()): ReaderStyle {
             val p = prefs(context)
             return ReaderStyle(

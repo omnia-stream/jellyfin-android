@@ -44,6 +44,10 @@ class OmniaReaderBridge(private val context: Context) {
     companion object {
         @Volatile private var pendingClose: Long? = null
 
+        init {
+            ReaderClosed.listener = { ticks -> closed(ticks) }
+        }
+
         /** Called by the reader as it closes. */
         fun closed(ticks: Long) {
             pendingClose = ticks

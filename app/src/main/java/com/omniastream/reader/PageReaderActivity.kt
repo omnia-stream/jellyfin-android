@@ -303,7 +303,7 @@ class PageReaderActivity : AppCompatActivity() {
         super.onDestroy()
         if (!isFinishing) return
         progress?.let { p ->
-            OmniaReaderBridge.closed(p.latestTicks)
+            ReaderClosed.notify(p.latestTicks)
             closingScope.launch { p.stop() }
         }
         val s = source

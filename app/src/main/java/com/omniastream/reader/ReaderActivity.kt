@@ -67,7 +67,7 @@ class ReaderActivity : AppCompatActivity() {
         // The navigator fragment can only be rebuilt from an open book; after the app was killed there is none, so
         // a stand-in factory lets Android restore the screen and the book is opened again from scratch.
         supportFragmentManager.fragmentFactory =
-            session?.factory?.createFragmentFactory(initialLocator = session.locator, initialPreferences = ReaderStyle.load(this).toEpub(), listener = linkListener)
+            session?.factory?.createFragmentFactory(initialLocator = session.locator, initialPreferences = ReaderStyle.load(this, ReaderStyle.defaultsFor(this)).toEpub(), listener = linkListener)
                 ?: EpubNavigatorFragment.createDummyFactory()
         super.onCreate(savedInstanceState)
 
@@ -76,7 +76,7 @@ class ReaderActivity : AppCompatActivity() {
             return
         }
         ui.title.value = intent.getStringExtra(EXTRA_NAME).orEmpty()
-        ui.style.value = ReaderStyle.load(this)
+        ui.style.value = ReaderStyle.load(this, ReaderStyle.defaultsFor(this))
 
         val root = FrameLayout(this)
         root.addView(FragmentContainerView(this).apply { id = R.id.omnia_reader_container }, FrameLayout.LayoutParams(MATCH, MATCH))
@@ -223,8 +223,15 @@ class ReaderActivity : AppCompatActivity() {
         val nav = navigator
         if (nav != null && ui.panel.value == ReaderPanel.NONE) {
             when (keyCode) {
-                KeyEvent.KEYCODE_VOLUME_DOWN -> return nav.goForward(animated = true).let { true }
-                KeyEvent.KEYCODE_VOLUME_UP -> return nav.goBackward(animated = true).let { true }
+                // Remote control (TV) and volume keys turn pages; select/OK opens the menu bar.
+                KeyEvent.KEYCODE_VOLUME_DOWN, KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_PAGE_DOWN, KeyEvent.KEYCODE_SPACE ->
+                    return nav.goForward(animated = true).let { true }
+                KeyEvent.KEYCODE_VOLUME_UP, KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_PAGE_UP ->
+                    return nav.goBackward(animated = true).let { true }
+                KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_BUTTON_A, KeyEvent.KEYCODE_MENU -> {
+                    ui.panel.value = ReaderPanel.TOOLBAR
+                    return true
+                }
             }
         }
         return super.onKeyDown(keyCode, event)
@@ -241,7 +248,7 @@ class ReaderActivity : AppCompatActivity() {
         super.onDestroy()
         if (!isFinishing) return
         val p = progress ?: return
-        OmniaReaderBridge.closed(p.latestTicks)
+        ReaderClosed.notify(p.latestTicks)
         closingScope.launch { p.stop() }
         ReaderSession.current?.takeIf { it.itemId == itemId }?.let {
             it.publication.close()

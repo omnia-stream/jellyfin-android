@@ -81,3 +81,12 @@ class BookProgress(
         }
     }
 }
+
+/** Told when a reader closes with the final place. The phone app uses it to refresh the web page; the TV needs nothing. */
+object ReaderClosed {
+    @Volatile var listener: ((Long) -> Unit)? = null
+
+    fun notify(ticks: Long) {
+        listener?.invoke(ticks)
+    }
+}
